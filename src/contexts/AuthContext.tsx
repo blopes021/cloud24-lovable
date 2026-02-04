@@ -17,6 +17,7 @@ interface Profile {
   company_id: string | null;
   full_name: string | null;
   avatar_url: string | null;
+  is_superadmin: boolean;
 }
 
 interface AuthContextType {

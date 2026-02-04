@@ -398,6 +398,7 @@ export type Database = {
           created_at: string
           full_name: string | null
           id: string
+          is_superadmin: boolean
           updated_at: string
           user_id: string
         }
@@ -407,6 +408,7 @@ export type Database = {
           created_at?: string
           full_name?: string | null
           id?: string
+          is_superadmin?: boolean
           updated_at?: string
           user_id: string
         }
@@ -416,6 +418,7 @@ export type Database = {
           created_at?: string
           full_name?: string | null
           id?: string
+          is_superadmin?: boolean
           updated_at?: string
           user_id?: string
         }
@@ -1039,6 +1042,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_superadmin: { Args: { _user_id: string }; Returns: boolean }
       user_belongs_to_company: {
         Args: { _company_id: string; _user_id: string }
         Returns: boolean
