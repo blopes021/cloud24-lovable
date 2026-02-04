@@ -18,6 +18,7 @@ import {
   Trash2,
   Upload,
   Eye,
+  Send,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import {
@@ -38,18 +39,23 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useLayoutApprovals, LayoutApproval } from "@/hooks/useLayoutApprovals";
 import { useContacts } from "@/hooks/useContacts";
+import { useWhatsAppInstances } from "@/hooks/useWhatsAppInstances";
 import { useToast } from "@/hooks/use-toast";
 
 const LayoutApprovals = () => {
-  const { approvals, isLoading, createApproval, deleteApproval, getApprovalUrl } = useLayoutApprovals();
+  const { approvals, isLoading, createApproval, deleteApproval, getApprovalUrl, sendApprovalViaWhatsApp } = useLayoutApprovals();
   const { contacts } = useContacts();
+  const { instances } = useWhatsAppInstances();
   const { toast } = useToast();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [whatsAppDialogOpen, setWhatsAppDialogOpen] = useState(false);
   const [selectedApproval, setSelectedApproval] = useState<LayoutApproval | null>(null);
   const [filter, setFilter] = useState<"all" | "pending" | "approved" | "revision_requested">("all");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [selectedInstanceId, setSelectedInstanceId] = useState("");
+  const [whatsAppPhone, setWhatsAppPhone] = useState("");
 
   const [form, setForm] = useState({
     title: "",
@@ -238,7 +244,7 @@ const LayoutApprovals = () => {
                 )}
               </div>
 
-              <div className="flex gap-2">
+              <div className="flex gap-2 flex-wrap">
                 <Button
                   variant="outline"
                   size="sm"
@@ -246,7 +252,18 @@ const LayoutApprovals = () => {
                   onClick={() => handleCopyLink(approval.access_token)}
                 >
                   <Copy className="w-3 h-3 mr-1" />
-                  Copiar Link
+                  Link
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setSelectedApproval(approval);
+                    setWhatsAppPhone(approval.contact?.whatsapp || "");
+                    setWhatsAppDialogOpen(true);
+                  }}
+                >
+                  <Send className="w-3 h-3" />
                 </Button>
                 <Button
                   variant="outline"
@@ -474,6 +491,75 @@ const LayoutApprovals = () => {
             >
               <ExternalLink className="w-4 h-4 mr-2" />
               Abrir
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* WhatsApp Dialog */}
+      <Dialog open={whatsAppDialogOpen} onOpenChange={setWhatsAppDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Send className="w-5 h-5" />
+              Enviar via WhatsApp
+            </DialogTitle>
+            <DialogDescription>
+              Envie o link de aprovação diretamente para o cliente
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label>Instância WhatsApp</Label>
+              <Select value={selectedInstanceId} onValueChange={setSelectedInstanceId}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Selecione uma instância" />
+                </SelectTrigger>
+                <SelectContent>
+                  {instances.filter((i) => i.status === "connected").map((instance) => (
+                    <SelectItem key={instance.id} value={instance.id}>
+                      {instance.name} {instance.phone_number && `(${instance.phone_number})`}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {instances.filter((i) => i.status === "connected").length === 0 && (
+                <p className="text-xs text-destructive">
+                  Nenhuma instância conectada. Conecte uma instância em WhatsApp.
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label>Número do Cliente</Label>
+              <Input
+                placeholder="5511999999999"
+                value={whatsAppPhone}
+                onChange={(e) => setWhatsAppPhone(e.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">
+                Número com código do país (Ex: 5511999999999)
+              </p>
+            </div>
+          </div>
+
+          <div className="flex gap-2">
+            <Button variant="outline" className="flex-1" onClick={() => setWhatsAppDialogOpen(false)}>
+              Cancelar
+            </Button>
+            <Button
+              className="flex-1"
+              disabled={!selectedInstanceId || !whatsAppPhone || !selectedApproval}
+              onClick={async () => {
+                if (selectedApproval) {
+                  await sendApprovalViaWhatsApp(selectedApproval.id, selectedInstanceId, whatsAppPhone);
+                  setWhatsAppDialogOpen(false);
+                }
+              }}
+            >
+              <Send className="w-4 h-4 mr-2" />
+              Enviar
             </Button>
           </div>
         </DialogContent>

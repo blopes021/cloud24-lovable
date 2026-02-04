@@ -24,6 +24,7 @@ export interface LayoutApproval {
     id: string;
     name: string;
     email: string | null;
+    whatsapp: string | null;
   };
   files?: LayoutFile[];
   comments?: LayoutComment[];
@@ -243,6 +244,48 @@ export function useLayoutApprovals() {
     return `${window.location.origin}/aprovacao/${token}`;
   };
 
+  const sendApprovalViaWhatsApp = async (
+    approvalId: string,
+    instanceId: string,
+    phone: string
+  ) => {
+    const approval = approvals.find((a) => a.id === approvalId);
+    if (!approval) return { error: new Error("Approval not found") };
+
+    const url = getApprovalUrl(approval.access_token);
+    const message = `Olá! 👋\n\nSeu layout está pronto para aprovação:\n\n📋 *${approval.title}*\n${approval.description ? `\n${approval.description}\n` : ""}\n🔗 Clique no link abaixo para visualizar e aprovar:\n${url}\n\n_Este link é exclusivo e pode expirar._`;
+
+    try {
+      const { error } = await supabase.functions.invoke("evolution-api", {
+        body: {
+          action: "sendText",
+          instanceId,
+          phone,
+          message,
+        },
+      });
+
+      if (error) {
+        toast({
+          title: "Erro ao enviar WhatsApp",
+          description: error.message,
+          variant: "destructive",
+        });
+        return { error };
+      }
+
+      toast({ title: "Link enviado via WhatsApp!" });
+      return { error: null };
+    } catch (err) {
+      toast({
+        title: "Erro ao enviar",
+        description: "Não foi possível enviar a mensagem",
+        variant: "destructive",
+      });
+      return { error: err as Error };
+    }
+  };
+
   return {
     approvals,
     isLoading,
@@ -252,6 +295,7 @@ export function useLayoutApprovals() {
     uploadFile,
     addComment,
     getApprovalUrl,
+    sendApprovalViaWhatsApp,
     refetch: fetchApprovals,
   };
 }
