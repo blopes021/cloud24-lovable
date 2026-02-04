@@ -16,6 +16,7 @@ import {
   Loader2,
   User,
   AlertTriangle,
+  Eye,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import {
@@ -27,6 +28,8 @@ import {
 } from "@/components/ui/dialog";
 import { useServiceOrders, OSStatus } from "@/hooks/useServiceOrders";
 import { useContacts } from "@/hooks/useContacts";
+import { ServiceOrderItemsManager } from "@/components/service-orders/ServiceOrderItemsManager";
+import { GenerateQuoteButton } from "@/components/service-orders/GenerateQuoteButton";
 
 const statusConfig: Record<OSStatus, { label: string; color: string; icon: React.ElementType }> = {
   pending: { label: "Pendente", color: "bg-yellow-100 text-yellow-800", icon: Clock },
@@ -43,7 +46,9 @@ const ServiceOrders = () => {
   const [statusFilter, setStatusFilter] = useState<OSStatus | "all">("all");
   const [isCreating, setIsCreating] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [detailDialogOpen, setDetailDialogOpen] = useState(false);
   const [editingOrder, setEditingOrder] = useState<any>(null);
+  const [viewingOrder, setViewingOrder] = useState<any>(null);
 
   const [form, setForm] = useState({
     title: "",
@@ -103,6 +108,11 @@ const ServiceOrders = () => {
       notes: order.notes || "",
     });
     setDialogOpen(true);
+  };
+
+  const handleOpenDetail = (order: any) => {
+    setViewingOrder(order);
+    setDetailDialogOpen(true);
   };
 
   const handleSubmit = async () => {
@@ -246,6 +256,14 @@ const ServiceOrders = () => {
                     {new Date(order.created_at).toLocaleDateString("pt-BR")}
                   </span>
                   <div className="flex gap-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleOpenDetail(order)}
+                      title="Ver detalhes"
+                    >
+                      <Eye className="w-4 h-4" />
+                    </Button>
                     <Button
                       variant="ghost"
                       size="sm"
@@ -419,6 +437,91 @@ const ServiceOrders = () => {
                 </Button>
               </div>
             </div>
+          </DialogContent>
+        </Dialog>
+
+        {/* Detail Dialog with Items */}
+        <Dialog open={detailDialogOpen} onOpenChange={setDetailDialogOpen}>
+          <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle className="flex items-center justify-between">
+                <span>OS #{viewingOrder?.order_number} - {viewingOrder?.title}</span>
+                {viewingOrder && (
+                  <GenerateQuoteButton order={viewingOrder} variant="hero" size="sm" />
+                )}
+              </DialogTitle>
+              <DialogDescription>
+                Detalhes da ordem de serviço e itens
+              </DialogDescription>
+            </DialogHeader>
+
+            {viewingOrder && (
+              <div className="space-y-6 py-4">
+                {/* Order Info */}
+                <div className="grid sm:grid-cols-2 gap-4 text-sm">
+                  {viewingOrder.contact && (
+                    <div>
+                      <span className="text-muted-foreground">Cliente:</span>{" "}
+                      <span className="font-medium">{viewingOrder.contact.name}</span>
+                    </div>
+                  )}
+                  <div>
+                    <span className="text-muted-foreground">Status:</span>{" "}
+                    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${statusConfig[viewingOrder.status as OSStatus].color}`}>
+                      {statusConfig[viewingOrder.status as OSStatus].label}
+                    </span>
+                  </div>
+                  {viewingOrder.equipment && (
+                    <div>
+                      <span className="text-muted-foreground">Equipamento:</span>{" "}
+                      <span className="font-medium">{viewingOrder.equipment}</span>
+                    </div>
+                  )}
+                  {viewingOrder.serial_number && (
+                    <div>
+                      <span className="text-muted-foreground">Nº Série:</span>{" "}
+                      <span className="font-medium">{viewingOrder.serial_number}</span>
+                    </div>
+                  )}
+                </div>
+
+                {viewingOrder.description && (
+                  <div className="text-sm">
+                    <span className="text-muted-foreground">Descrição:</span>
+                    <p className="mt-1 text-foreground">{viewingOrder.description}</p>
+                  </div>
+                )}
+
+                {/* Items Manager */}
+                <ServiceOrderItemsManager
+                  orderId={viewingOrder.id}
+                  onTotalChange={(total) => {
+                    // Update local state if needed
+                  }}
+                />
+
+                <div className="flex gap-2 pt-4 border-t">
+                  <Button
+                    variant="outline"
+                    className="flex-1"
+                    onClick={() => setDetailDialogOpen(false)}
+                  >
+                    Fechar
+                  </Button>
+                  <Button
+                    variant="hero"
+                    className="flex-1"
+                    onClick={() => {
+                      setDetailDialogOpen(false);
+                      handleOpenEdit(viewingOrder);
+                    }}
+                  >
+                    <Edit className="w-4 h-4" />
+                    Editar OS
+                  </Button>
+                </div>
+              </div>
+            )}
           </DialogContent>
         </Dialog>
       </div>

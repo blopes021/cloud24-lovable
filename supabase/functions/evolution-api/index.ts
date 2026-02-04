@@ -98,20 +98,35 @@ serve(async (req) => {
         });
 
         const data = await response.json();
-        console.log("Connect result:", data);
+        console.log("Connect result:", JSON.stringify(data, null, 2));
 
+        // Handle different QR code formats from Evolution API
+        let qrCodeBase64 = null;
+        
         if (data.base64) {
+          qrCodeBase64 = data.base64;
+        } else if (data.qrcode?.base64) {
+          qrCodeBase64 = data.qrcode.base64;
+        } else if (data.code) {
+          // Sometimes Evolution returns just the QR code string
+          qrCodeBase64 = data.code;
+        }
+
+        if (qrCodeBase64) {
+          // Clean the base64 string - remove data URL prefix if present
+          const cleanBase64 = qrCodeBase64.replace(/^data:image\/[a-z]+;base64,/, '');
+          
           // Update instance with QR code
           await supabase
             .from("whatsapp_instances")
             .update({
-              qr_code: data.base64,
+              qr_code: cleanBase64,
               status: "connecting",
             })
             .eq("id", instanceId);
 
-          result = { qrCode: data.base64 };
-        } else if (data.instance?.state === "open") {
+          result = { qrCode: cleanBase64 };
+        } else if (data.instance?.state === "open" || data.state === "open") {
           // Already connected
           await supabase
             .from("whatsapp_instances")
@@ -123,7 +138,8 @@ serve(async (req) => {
 
           result = { status: "connected" };
         } else {
-          result = data;
+          console.log("Unexpected Evolution API response structure:", data);
+          result = { error: "QR Code não disponível. Tente novamente.", data };
         }
         break;
       }
