@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
@@ -23,32 +23,40 @@ export function useWhatsAppInstances() {
   const { company } = useAuth();
   const { toast } = useToast();
 
-  const fetchInstances = async () => {
-    if (!company) return;
+  const fetchInstances = useCallback(async () => {
+    if (!company) {
+      setIsLoading(false);
+      return;
+    }
     
     setIsLoading(true);
-    const { data, error } = await supabase
-      .from("whatsapp_instances")
-      .select("*")
-      .eq("company_id", company.id)
-      .order("created_at", { ascending: false });
+    try {
+      const { data, error } = await supabase
+        .from("whatsapp_instances")
+        .select("*")
+        .eq("company_id", company.id)
+        .order("created_at", { ascending: false });
 
-    if (error) {
-      console.error("Error fetching instances:", error);
-      toast({
-        title: "Erro ao carregar instâncias",
-        description: error.message,
-        variant: "destructive",
-      });
-    } else {
-      setInstances(data || []);
+      if (error) {
+        console.error("Error fetching instances:", error);
+        toast({
+          title: "Erro ao carregar instâncias",
+          description: error.message,
+          variant: "destructive",
+        });
+      } else {
+        setInstances((data as WhatsAppInstance[]) || []);
+      }
+    } catch (err) {
+      console.error("Error fetching instances:", err);
+    } finally {
+      setIsLoading(false);
     }
-    setIsLoading(false);
-  };
+  }, [company, toast]);
 
   useEffect(() => {
     fetchInstances();
-  }, [company]);
+  }, [fetchInstances]);
 
   const createInstance = async (name: string) => {
     if (!company) return { error: new Error("Empresa não encontrada") };
