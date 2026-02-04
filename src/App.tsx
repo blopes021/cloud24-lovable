@@ -14,6 +14,7 @@ import AIAgent from "./pages/AIAgent";
 import Products from "./pages/Products";
 import ServiceOrders from "./pages/ServiceOrders";
 import Contacts from "./pages/Contacts";
+import Chat from "./pages/Chat";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -74,6 +75,14 @@ const App = () => (
               element={
                 <ProtectedRoute>
                   <ServiceOrders />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/dashboard/chat"
+              element={
+                <ProtectedRoute>
+                  <Chat />
                 </ProtectedRoute>
               }
             />
