@@ -40,7 +40,7 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
     { icon: FileText, label: "Orçamentos", href: "/dashboard/orcamentos" },
     { icon: DollarSign, label: "Financeiro", href: "/dashboard/financeiro" },
     { icon: Bot, label: "Agente IA", href: "/dashboard/agente-ia" },
-    { icon: Settings, label: "Planos", href: "/dashboard/planos" },
+    { icon: Settings, label: "Configurações", href: "/dashboard/configuracoes" },
   ];
 
   const handleLogout = async () => {
