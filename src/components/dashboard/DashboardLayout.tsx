@@ -7,11 +7,15 @@ import {
   Settings,
   Bot,
   Users,
-  BarChart3,
   LogOut,
   Menu,
   X,
   Smartphone,
+  Package,
+  Wrench,
+  FileText,
+  DollarSign,
+  MessageCircle,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
@@ -28,10 +32,12 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
 
   const navItems = [
     { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard" },
-    { icon: Smartphone, label: "Instâncias WhatsApp", href: "/dashboard/instancias" },
-    { icon: Bot, label: "Agente IA", href: "/dashboard/agente-ia" },
+    { icon: Smartphone, label: "WhatsApp", href: "/dashboard/instancias" },
+    { icon: MessageCircle, label: "Atendimento", href: "/dashboard/chat" },
     { icon: Users, label: "Contatos", href: "/dashboard/contatos" },
-    { icon: BarChart3, label: "Analytics", href: "/dashboard/analytics" },
+    { icon: Package, label: "Produtos", href: "/dashboard/produtos" },
+    { icon: Wrench, label: "Ordens de Serviço", href: "/dashboard/os" },
+    { icon: Bot, label: "Agente IA", href: "/dashboard/agente-ia" },
     { icon: Settings, label: "Configurações", href: "/dashboard/configuracoes" },
   ];
 

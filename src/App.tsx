@@ -11,6 +11,9 @@ import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
 import WhatsAppInstances from "./pages/WhatsAppInstances";
 import AIAgent from "./pages/AIAgent";
+import Products from "./pages/Products";
+import ServiceOrders from "./pages/ServiceOrders";
+import Contacts from "./pages/Contacts";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -47,6 +50,30 @@ const App = () => (
               element={
                 <ProtectedRoute>
                   <AIAgent />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/dashboard/contatos"
+              element={
+                <ProtectedRoute>
+                  <Contacts />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/dashboard/produtos"
+              element={
+                <ProtectedRoute>
+                  <Products />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/dashboard/os"
+              element={
+                <ProtectedRoute>
+                  <ServiceOrders />
                 </ProtectedRoute>
               }
             />
