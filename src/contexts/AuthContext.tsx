@@ -29,6 +29,7 @@ interface AuthContextType {
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
+  refreshCompany: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -67,6 +68,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const refreshProfile = async () => {
     if (user) {
       await fetchProfile(user.id);
+    }
+  };
+
+  const refreshCompany = async () => {
+    if (profile?.company_id) {
+      const { data: companyData } = await supabase
+        .from("companies")
+        .select("*")
+        .eq("id", profile.company_id)
+        .single();
+      
+      if (companyData) {
+        setCompany(companyData);
+      }
     }
   };
 
@@ -197,6 +212,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signIn,
         signOut,
         refreshProfile,
+        refreshCompany,
       }}
     >
       {children}
