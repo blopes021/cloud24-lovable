@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Bell, Check, Trash2, MessageCircle, Wrench, DollarSign, Users } from "lucide-react";
+import { useState, useEffect, useCallback } from "react";
+import { Bell, Check, Trash2, MessageCircle, Wrench, DollarSign, Users, Info, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -13,72 +13,126 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface Notification {
   id: string;
   title: string;
   message: string;
-  type: "message" | "service_order" | "financial" | "user";
+  type: string;
   read: boolean;
-  createdAt: Date;
+  link: string | null;
+  created_at: string;
 }
 
-// Mock notifications - in a real app, these would come from a database
-const mockNotifications: Notification[] = [
-  {
-    id: "1",
-    title: "Nova mensagem",
-    message: "Você recebeu uma nova mensagem de João Silva",
-    type: "message",
-    read: false,
-    createdAt: new Date(Date.now() - 1000 * 60 * 5), // 5 minutes ago
-  },
-  {
-    id: "2",
-    title: "Ordem de serviço concluída",
-    message: "OS #1234 foi marcada como concluída",
-    type: "service_order",
-    read: false,
-    createdAt: new Date(Date.now() - 1000 * 60 * 30), // 30 minutes ago
-  },
-  {
-    id: "3",
-    title: "Pagamento recebido",
-    message: "Pagamento de R$ 500,00 confirmado",
-    type: "financial",
-    read: true,
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 2), // 2 hours ago
-  },
-  {
-    id: "4",
-    title: "Novo usuário",
-    message: "Maria Santos foi adicionada à empresa",
-    type: "user",
-    read: true,
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24), // 1 day ago
-  },
-];
-
 export function NotificationDropdown() {
-  const [notifications, setNotifications] = useState<Notification[]>(mockNotifications);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const { user } = useAuth();
+
+  const fetchNotifications = useCallback(async () => {
+    if (!user) return;
+    
+    try {
+      const { data, error } = await supabase
+        .from("notifications")
+        .select("*")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(20);
+
+      if (error) throw error;
+      setNotifications(data || []);
+    } catch (err) {
+      console.error("Error fetching notifications:", err);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    fetchNotifications();
+  }, [fetchNotifications]);
+
+  // Subscribe to realtime updates
+  useEffect(() => {
+    if (!user) return;
+
+    const channel = supabase
+      .channel("notifications-changes")
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "notifications",
+          filter: `user_id=eq.${user.id}`,
+        },
+        (payload) => {
+          if (payload.eventType === "INSERT") {
+            setNotifications((prev) => [payload.new as Notification, ...prev].slice(0, 20));
+          } else if (payload.eventType === "UPDATE") {
+            setNotifications((prev) =>
+              prev.map((n) => (n.id === payload.new.id ? (payload.new as Notification) : n))
+            );
+          } else if (payload.eventType === "DELETE") {
+            setNotifications((prev) => prev.filter((n) => n.id !== payload.old.id));
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [user]);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
-  const markAsRead = (id: string) => {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, read: true } : n))
-    );
+  const markAsRead = async (id: string) => {
+    try {
+      const { error } = await supabase
+        .from("notifications")
+        .update({ read: true })
+        .eq("id", id);
+
+      if (error) throw error;
+    } catch (err) {
+      console.error("Error marking notification as read:", err);
+    }
   };
 
-  const markAllAsRead = () => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+  const markAllAsRead = async () => {
+    if (!user) return;
+    
+    try {
+      const { error } = await supabase
+        .from("notifications")
+        .update({ read: true })
+        .eq("user_id", user.id)
+        .eq("read", false);
+
+      if (error) throw error;
+    } catch (err) {
+      console.error("Error marking all notifications as read:", err);
+    }
   };
 
-  const deleteNotification = (id: string) => {
-    setNotifications((prev) => prev.filter((n) => n.id !== id));
+  const deleteNotification = async (id: string) => {
+    try {
+      const { error } = await supabase
+        .from("notifications")
+        .delete()
+        .eq("id", id);
+
+      if (error) throw error;
+    } catch (err) {
+      console.error("Error deleting notification:", err);
+    }
   };
 
-  const getIcon = (type: Notification["type"]) => {
+  const getIcon = (type: string) => {
     switch (type) {
       case "message":
         return <MessageCircle className="h-4 w-4 text-primary" />;
@@ -88,6 +142,10 @@ export function NotificationDropdown() {
         return <DollarSign className="h-4 w-4 text-whatsapp" />;
       case "user":
         return <Users className="h-4 w-4 text-secondary-foreground" />;
+      case "warning":
+        return <AlertTriangle className="h-4 w-4 text-destructive" />;
+      default:
+        return <Info className="h-4 w-4 text-muted-foreground" />;
     }
   };
 
@@ -101,7 +159,7 @@ export function NotificationDropdown() {
               variant="destructive"
               className="absolute -right-1 -top-1 h-5 w-5 rounded-full p-0 text-xs flex items-center justify-center"
             >
-              {unreadCount}
+              {unreadCount > 9 ? "9+" : unreadCount}
             </Badge>
           )}
           <span className="sr-only">Notificações</span>
@@ -123,8 +181,13 @@ export function NotificationDropdown() {
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <ScrollArea className="h-[300px]">
-          {notifications.length === 0 ? (
+          {isLoading ? (
+            <div className="py-8 text-center">
+              <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary mx-auto"></div>
+            </div>
+          ) : notifications.length === 0 ? (
             <div className="py-8 text-center text-sm text-muted-foreground">
+              <Bell className="h-8 w-8 mx-auto mb-2 opacity-50" />
               Nenhuma notificação
             </div>
           ) : (
@@ -163,7 +226,7 @@ export function NotificationDropdown() {
                     {notification.message}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {formatDistanceToNow(notification.createdAt, {
+                    {formatDistanceToNow(new Date(notification.created_at), {
                       addSuffix: true,
                       locale: ptBR,
                     })}
