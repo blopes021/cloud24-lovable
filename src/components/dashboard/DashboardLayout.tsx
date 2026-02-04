@@ -17,6 +17,8 @@ import {
   DollarSign,
   MessageCircle,
   Shield,
+  Target,
+  FileImage,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
@@ -40,9 +42,11 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
     { icon: Smartphone, label: "WhatsApp", href: "/dashboard/instancias" },
     { icon: MessageCircle, label: "Atendimento", href: "/dashboard/chat" },
     { icon: Users, label: "Contatos", href: "/dashboard/contatos" },
+    { icon: Target, label: "Funil de Vendas", href: "/dashboard/funil" },
     { icon: Package, label: "Produtos", href: "/dashboard/produtos" },
     { icon: Wrench, label: "Ordens de Serviço", href: "/dashboard/os" },
     { icon: FileText, label: "Orçamentos", href: "/dashboard/orcamentos" },
+    { icon: FileImage, label: "Aprovações", href: "/dashboard/aprovacoes" },
     { icon: DollarSign, label: "Financeiro", href: "/dashboard/financeiro" },
     { icon: Bot, label: "Agente IA", href: "/dashboard/agente-ia" },
     { icon: Settings, label: "Configurações", href: "/dashboard/configuracoes" },

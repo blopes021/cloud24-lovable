@@ -258,6 +258,138 @@ export type Database = {
           },
         ]
       }
+      deal_activities: {
+        Row: {
+          activity_type: string
+          completed_at: string | null
+          created_at: string
+          deal_id: string
+          description: string | null
+          id: string
+          scheduled_at: string | null
+          title: string
+          user_id: string | null
+        }
+        Insert: {
+          activity_type: string
+          completed_at?: string | null
+          created_at?: string
+          deal_id: string
+          description?: string | null
+          id?: string
+          scheduled_at?: string | null
+          title: string
+          user_id?: string | null
+        }
+        Update: {
+          activity_type?: string
+          completed_at?: string | null
+          created_at?: string
+          deal_id?: string
+          description?: string | null
+          id?: string
+          scheduled_at?: string | null
+          title?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deal_activities_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "deals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      deals: {
+        Row: {
+          assigned_to: string | null
+          company_id: string
+          contact_id: string | null
+          created_at: string
+          description: string | null
+          expected_close_date: string | null
+          id: string
+          last_activity_at: string | null
+          lost_at: string | null
+          lost_reason: string | null
+          next_follow_up: string | null
+          probability: number | null
+          source: string | null
+          stage_id: string
+          tags: string[] | null
+          title: string
+          updated_at: string
+          value: number | null
+          won_at: string | null
+        }
+        Insert: {
+          assigned_to?: string | null
+          company_id: string
+          contact_id?: string | null
+          created_at?: string
+          description?: string | null
+          expected_close_date?: string | null
+          id?: string
+          last_activity_at?: string | null
+          lost_at?: string | null
+          lost_reason?: string | null
+          next_follow_up?: string | null
+          probability?: number | null
+          source?: string | null
+          stage_id: string
+          tags?: string[] | null
+          title: string
+          updated_at?: string
+          value?: number | null
+          won_at?: string | null
+        }
+        Update: {
+          assigned_to?: string | null
+          company_id?: string
+          contact_id?: string | null
+          created_at?: string
+          description?: string | null
+          expected_close_date?: string | null
+          id?: string
+          last_activity_at?: string | null
+          lost_at?: string | null
+          lost_reason?: string | null
+          next_follow_up?: string | null
+          probability?: number | null
+          source?: string | null
+          stage_id?: string
+          tags?: string[] | null
+          title?: string
+          updated_at?: string
+          value?: number | null
+          won_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deals_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deals_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deals_stage_id_fkey"
+            columns: ["stage_id"]
+            isOneToOne: false
+            referencedRelation: "pipeline_stages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       financial_categories: {
         Row: {
           color: string | null
@@ -289,6 +421,171 @@ export type Database = {
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      layout_approvals: {
+        Row: {
+          access_token: string
+          approved_at: string | null
+          approved_by_email: string | null
+          approved_by_name: string | null
+          company_id: string
+          contact_id: string | null
+          created_at: string
+          description: string | null
+          expires_at: string | null
+          id: string
+          quote_id: string | null
+          revision_requested_at: string | null
+          service_order_id: string | null
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          access_token?: string
+          approved_at?: string | null
+          approved_by_email?: string | null
+          approved_by_name?: string | null
+          company_id: string
+          contact_id?: string | null
+          created_at?: string
+          description?: string | null
+          expires_at?: string | null
+          id?: string
+          quote_id?: string | null
+          revision_requested_at?: string | null
+          service_order_id?: string | null
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          access_token?: string
+          approved_at?: string | null
+          approved_by_email?: string | null
+          approved_by_name?: string | null
+          company_id?: string
+          contact_id?: string | null
+          created_at?: string
+          description?: string | null
+          expires_at?: string | null
+          id?: string
+          quote_id?: string | null
+          revision_requested_at?: string | null
+          service_order_id?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "layout_approvals_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "layout_approvals_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "layout_approvals_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "quotes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "layout_approvals_service_order_id_fkey"
+            columns: ["service_order_id"]
+            isOneToOne: false
+            referencedRelation: "service_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      layout_comments: {
+        Row: {
+          approval_id: string
+          author_email: string | null
+          author_name: string
+          content: string
+          created_at: string
+          id: string
+          is_internal: boolean | null
+        }
+        Insert: {
+          approval_id: string
+          author_email?: string | null
+          author_name: string
+          content: string
+          created_at?: string
+          id?: string
+          is_internal?: boolean | null
+        }
+        Update: {
+          approval_id?: string
+          author_email?: string | null
+          author_name?: string
+          content?: string
+          created_at?: string
+          id?: string
+          is_internal?: boolean | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "layout_comments_approval_id_fkey"
+            columns: ["approval_id"]
+            isOneToOne: false
+            referencedRelation: "layout_approvals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      layout_files: {
+        Row: {
+          approval_id: string
+          created_at: string
+          file_name: string
+          file_size: number | null
+          file_type: string | null
+          file_url: string
+          id: string
+          version: number | null
+        }
+        Insert: {
+          approval_id: string
+          created_at?: string
+          file_name: string
+          file_size?: number | null
+          file_type?: string | null
+          file_url: string
+          id?: string
+          version?: number | null
+        }
+        Update: {
+          approval_id?: string
+          created_at?: string
+          file_name?: string
+          file_size?: number | null
+          file_type?: string | null
+          file_url?: string
+          id?: string
+          version?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "layout_files_approval_id_fkey"
+            columns: ["approval_id"]
+            isOneToOne: false
+            referencedRelation: "layout_approvals"
             referencedColumns: ["id"]
           },
         ]
@@ -436,6 +733,44 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "notifications_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pipeline_stages: {
+        Row: {
+          color: string | null
+          company_id: string
+          created_at: string
+          id: string
+          is_active: boolean | null
+          name: string
+          position: number
+        }
+        Insert: {
+          color?: string | null
+          company_id: string
+          created_at?: string
+          id?: string
+          is_active?: boolean | null
+          name: string
+          position?: number
+        }
+        Update: {
+          color?: string | null
+          company_id?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          position?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pipeline_stages_company_id_fkey"
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"

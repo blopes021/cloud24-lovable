@@ -20,6 +20,9 @@ import Quotes from "./pages/Quotes";
 import Financial from "./pages/Financial";
 import Settings from "./pages/Settings";
 import SuperAdmin from "./pages/SuperAdmin";
+import SalesFunnel from "./pages/SalesFunnel";
+import LayoutApprovals from "./pages/LayoutApprovals";
+import PublicApproval from "./pages/PublicApproval";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -129,6 +132,24 @@ const App = () => (
                 </ProtectedRoute>
               }
             />
+            <Route
+              path="/dashboard/funil"
+              element={
+                <ProtectedRoute>
+                  <SalesFunnel />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/dashboard/aprovacoes"
+              element={
+                <ProtectedRoute>
+                  <LayoutApprovals />
+                </ProtectedRoute>
+              }
+            />
+            {/* Public approval page - no auth required */}
+            <Route path="/aprovacao/:token" element={<PublicApproval />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
