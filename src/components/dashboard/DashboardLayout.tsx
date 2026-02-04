@@ -20,6 +20,10 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
+import { ThemeToggle } from "./ThemeToggle";
+import { GlobalSearch } from "./GlobalSearch";
+import { NotificationDropdown } from "./NotificationDropdown";
+import { UserMenu } from "./UserMenu";
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -144,13 +148,22 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-h-screen">
         {/* Top Bar */}
-        <header className="h-16 bg-card border-b border-border flex items-center px-6">
-          <button
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="p-2 hover:bg-accent rounded-lg transition-colors"
-          >
-            {sidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
+        <header className="h-16 bg-card border-b border-border flex items-center justify-between px-6">
+          <div className="flex items-center gap-4">
+            <button
+              onClick={() => setSidebarOpen(!sidebarOpen)}
+              className="p-2 hover:bg-accent rounded-lg transition-colors"
+            >
+              {sidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+            <GlobalSearch />
+          </div>
+          
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <NotificationDropdown />
+            <UserMenu />
+          </div>
         </header>
 
         {/* Page Content */}
