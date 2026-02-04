@@ -58,8 +58,16 @@ export function useWhatsAppInstances() {
     fetchInstances();
   }, [fetchInstances]);
 
-  const createInstance = async (name: string) => {
-    if (!company) return { error: new Error("Empresa não encontrada") };
+  const createInstance = async (name: string): Promise<{ data: WhatsAppInstance | null; error: Error | null }> => {
+    if (!company) {
+      const error = new Error("Empresa não encontrada. Faça login novamente.");
+      toast({
+        title: "Não foi possível criar a instância",
+        description: error.message,
+        variant: "destructive",
+      });
+      return { error, data: null };
+    }
 
     const instanceName = `${company.slug}-${Date.now().toString(36)}`;
 
@@ -82,13 +90,35 @@ export function useWhatsAppInstances() {
       return { error, data: null };
     }
 
+    // Ensure the instance exists on Evolution API before trying to connect.
+    const { error: evolutionError } = await supabase.functions.invoke("evolution-api", {
+      body: {
+        action: "create",
+        instanceName,
+      },
+    });
+
+    if (evolutionError) {
+      console.error("Error creating instance in Evolution API:", evolutionError);
+      toast({
+        title: "Erro ao provisionar instância",
+        description: evolutionError.message,
+        variant: "destructive",
+      });
+
+      // Best-effort rollback to avoid a dead instance record.
+      await supabase.from("whatsapp_instances").delete().eq("id", (data as WhatsAppInstance).id);
+      await fetchInstances();
+      return { error: evolutionError as unknown as Error, data: null };
+    }
+
     toast({
       title: "Instância criada!",
       description: "Agora conecte com seu WhatsApp.",
     });
 
     await fetchInstances();
-    return { error: null, data };
+    return { error: null, data: data as WhatsAppInstance };
   };
 
   const connectInstance = async (instanceId: string) => {

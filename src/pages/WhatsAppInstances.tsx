@@ -44,8 +44,13 @@ const WhatsAppInstances = () => {
     if (!newInstanceName.trim()) return;
 
     setIsCreating(true);
-    const { data } = await createInstance(newInstanceName);
+    const { data, error } = await createInstance(newInstanceName);
     setIsCreating(false);
+
+    if (error || !data) {
+      // Errors are already toasted by the hook; keep the dialog open so the user can retry.
+      return;
+    }
 
     if (data) {
       setNewInstanceName("");
