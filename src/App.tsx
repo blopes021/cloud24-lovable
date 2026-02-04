@@ -18,6 +18,7 @@ import Chat from "./pages/Chat";
 import Quotes from "./pages/Quotes";
 import Financial from "./pages/Financial";
 import Plans from "./pages/Plans";
+import Settings from "./pages/Settings";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -110,6 +111,14 @@ const App = () => (
               element={
                 <ProtectedRoute>
                   <Plans />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/dashboard/configuracoes"
+              element={
+                <ProtectedRoute>
+                  <Settings />
                 </ProtectedRoute>
               }
             />
