@@ -293,6 +293,62 @@ export type Database = {
           },
         ]
       }
+      materials: {
+        Row: {
+          company_id: string
+          cost_per_unit: number
+          created_at: string
+          id: string
+          is_active: boolean | null
+          min_stock: number | null
+          name: string
+          stock_quantity: number | null
+          supplier: string | null
+          type: string
+          unit: string
+          updated_at: string
+          width_cm: number | null
+        }
+        Insert: {
+          company_id: string
+          cost_per_unit?: number
+          created_at?: string
+          id?: string
+          is_active?: boolean | null
+          min_stock?: number | null
+          name: string
+          stock_quantity?: number | null
+          supplier?: string | null
+          type?: string
+          unit?: string
+          updated_at?: string
+          width_cm?: number | null
+        }
+        Update: {
+          company_id?: string
+          cost_per_unit?: number
+          created_at?: string
+          id?: string
+          is_active?: boolean | null
+          min_stock?: number | null
+          name?: string
+          stock_quantity?: number | null
+          supplier?: string | null
+          type?: string
+          unit?: string
+          updated_at?: string
+          width_cm?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "materials_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       messages: {
         Row: {
           content: string
@@ -419,54 +475,132 @@ export type Database = {
           },
         ]
       }
+      product_materials: {
+        Row: {
+          created_at: string
+          id: string
+          material_id: string
+          product_id: string
+          quantity_per_unit: number
+          wastage_percent: number | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          material_id: string
+          product_id: string
+          quantity_per_unit?: number
+          wastage_percent?: number | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          material_id?: string
+          product_id?: string
+          quantity_per_unit?: number
+          wastage_percent?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_materials_material_id_fkey"
+            columns: ["material_id"]
+            isOneToOne: false
+            referencedRelation: "materials"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_materials_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       products: {
         Row: {
           category_id: string | null
+          colors: number | null
           company_id: string
           cost: number | null
           created_at: string
           description: string | null
+          finishing: string | null
+          height_cm: number | null
           id: string
           is_active: boolean | null
           is_service: boolean | null
+          material: string | null
+          min_m2: number | null
           min_stock: number | null
           name: string
+          notes: string | null
           price: number
+          price_per_m2: number | null
+          product_type: string | null
+          production_time_hours: number | null
+          setup_cost: number | null
           sku: string | null
           stock_quantity: number | null
+          unit: string | null
           updated_at: string
+          width_cm: number | null
         }
         Insert: {
           category_id?: string | null
+          colors?: number | null
           company_id: string
           cost?: number | null
           created_at?: string
           description?: string | null
+          finishing?: string | null
+          height_cm?: number | null
           id?: string
           is_active?: boolean | null
           is_service?: boolean | null
+          material?: string | null
+          min_m2?: number | null
           min_stock?: number | null
           name: string
+          notes?: string | null
           price?: number
+          price_per_m2?: number | null
+          product_type?: string | null
+          production_time_hours?: number | null
+          setup_cost?: number | null
           sku?: string | null
           stock_quantity?: number | null
+          unit?: string | null
           updated_at?: string
+          width_cm?: number | null
         }
         Update: {
           category_id?: string | null
+          colors?: number | null
           company_id?: string
           cost?: number | null
           created_at?: string
           description?: string | null
+          finishing?: string | null
+          height_cm?: number | null
           id?: string
           is_active?: boolean | null
           is_service?: boolean | null
+          material?: string | null
+          min_m2?: number | null
           min_stock?: number | null
           name?: string
+          notes?: string | null
           price?: number
+          price_per_m2?: number | null
+          product_type?: string | null
+          production_time_hours?: number | null
+          setup_cost?: number | null
           sku?: string | null
           stock_quantity?: number | null
+          unit?: string | null
           updated_at?: string
+          width_cm?: number | null
         }
         Relationships: [
           {

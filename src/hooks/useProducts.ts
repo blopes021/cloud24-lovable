@@ -24,6 +24,18 @@ export interface Product {
   min_stock: number;
   is_service: boolean;
   is_active: boolean;
+  product_type: string;
+  unit: string;
+  width_cm: number | null;
+  height_cm: number | null;
+  material: string | null;
+  finishing: string | null;
+  production_time_hours: number | null;
+  price_per_m2: number | null;
+  min_m2: number | null;
+  setup_cost: number | null;
+  colors: number | null;
+  notes: string | null;
   created_at: string;
   updated_at: string;
   category?: ProductCategory;
@@ -95,6 +107,18 @@ export function useProducts() {
         is_active: product.is_active ?? true,
         category_id: product.category_id,
         company_id: company.id,
+        product_type: product.product_type ?? 'simple',
+        unit: product.unit ?? 'un',
+        width_cm: product.width_cm,
+        height_cm: product.height_cm,
+        material: product.material,
+        finishing: product.finishing,
+        production_time_hours: product.production_time_hours,
+        price_per_m2: product.price_per_m2,
+        min_m2: product.min_m2,
+        setup_cost: product.setup_cost,
+        colors: product.colors,
+        notes: product.notes,
       })
       .select()
       .single();
