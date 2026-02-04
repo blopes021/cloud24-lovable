@@ -113,19 +113,22 @@ serve(async (req) => {
         }
 
         if (qrCodeBase64) {
-          // Clean the base64 string - remove data URL prefix if present
-          const cleanBase64 = qrCodeBase64.replace(/^data:image\/[a-z]+;base64,/, '');
+          // Return the full data URL for the frontend to display
+          // Ensure it has the data URL prefix
+          const fullDataUrl = qrCodeBase64.startsWith("data:") 
+            ? qrCodeBase64 
+            : `data:image/png;base64,${qrCodeBase64}`;
           
-          // Update instance with QR code
+          // Update instance with QR code (store full data URL for consistency)
           await supabase
             .from("whatsapp_instances")
             .update({
-              qr_code: cleanBase64,
+              qr_code: fullDataUrl,
               status: "connecting",
             })
             .eq("id", instanceId);
 
-          result = { qrCode: cleanBase64 };
+          result = { qrCode: fullDataUrl };
         } else if (data.instance?.state === "open" || data.state === "open") {
           // Already connected
           await supabase
