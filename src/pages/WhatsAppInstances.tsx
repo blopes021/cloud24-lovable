@@ -261,9 +261,13 @@ const WhatsAppInstances = () => {
               <div className="w-64 h-64 bg-muted rounded-2xl flex items-center justify-center mb-4 overflow-hidden">
                 {qrCode ? (
                   <img
-                    src={`data:image/png;base64,${qrCode}`}
+                    src={qrCode.startsWith("data:") ? qrCode : `data:image/png;base64,${qrCode}`}
                     alt="QR Code"
-                    className="w-full h-full object-contain"
+                    className="w-full h-full object-contain p-2"
+                    onError={(e) => {
+                      console.error("QR Code image failed to load");
+                      e.currentTarget.style.display = "none";
+                    }}
                   />
                 ) : (
                   <div className="text-center">
