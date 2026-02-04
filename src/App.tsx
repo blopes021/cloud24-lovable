@@ -15,6 +15,9 @@ import Products from "./pages/Products";
 import ServiceOrders from "./pages/ServiceOrders";
 import Contacts from "./pages/Contacts";
 import Chat from "./pages/Chat";
+import Quotes from "./pages/Quotes";
+import Financial from "./pages/Financial";
+import Plans from "./pages/Plans";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -83,6 +86,30 @@ const App = () => (
               element={
                 <ProtectedRoute>
                   <Chat />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/dashboard/orcamentos"
+              element={
+                <ProtectedRoute>
+                  <Quotes />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/dashboard/financeiro"
+              element={
+                <ProtectedRoute>
+                  <Financial />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/dashboard/planos"
+              element={
+                <ProtectedRoute>
+                  <Plans />
                 </ProtectedRoute>
               }
             />
