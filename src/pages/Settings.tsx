@@ -1,14 +1,25 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Building2, Users, Shield } from "lucide-react";
+import { Building2, Users, Shield, User, CreditCard } from "lucide-react";
 import { motion } from "framer-motion";
 import { CompanySettings } from "@/components/settings/CompanySettings";
 import { UserManagement } from "@/components/settings/UserManagement";
 import { PermissionsInfo } from "@/components/settings/PermissionsInfo";
+import { ProfileSettings } from "@/components/settings/ProfileSettings";
+import { PlansSettings } from "@/components/settings/PlansSettings";
 
 const Settings = () => {
-  const [activeTab, setActiveTab] = useState("company");
+  const [searchParams] = useSearchParams();
+  const tabParam = searchParams.get("tab");
+  const [activeTab, setActiveTab] = useState(tabParam || "profile");
+
+  useEffect(() => {
+    if (tabParam) {
+      setActiveTab(tabParam);
+    }
+  }, [tabParam]);
 
   return (
     <DashboardLayout>
@@ -20,7 +31,7 @@ const Settings = () => {
         >
           <h1 className="text-2xl font-bold">Configurações</h1>
           <p className="text-muted-foreground">
-            Gerencie as configurações da empresa, usuários e permissões
+            Gerencie seu perfil, empresa, usuários e plano
           </p>
         </motion.div>
 
@@ -30,7 +41,11 @@ const Settings = () => {
           transition={{ duration: 0.3, delay: 0.1 }}
         >
           <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-            <TabsList className="grid w-full grid-cols-3 lg:w-auto lg:inline-flex">
+            <TabsList className="grid w-full grid-cols-5 lg:w-auto lg:inline-flex">
+              <TabsTrigger value="profile" className="flex items-center gap-2">
+                <User className="w-4 h-4" />
+                <span className="hidden sm:inline">Perfil</span>
+              </TabsTrigger>
               <TabsTrigger value="company" className="flex items-center gap-2">
                 <Building2 className="w-4 h-4" />
                 <span className="hidden sm:inline">Empresa</span>
@@ -43,7 +58,15 @@ const Settings = () => {
                 <Shield className="w-4 h-4" />
                 <span className="hidden sm:inline">Permissões</span>
               </TabsTrigger>
+              <TabsTrigger value="plans" className="flex items-center gap-2">
+                <CreditCard className="w-4 h-4" />
+                <span className="hidden sm:inline">Planos</span>
+              </TabsTrigger>
             </TabsList>
+
+            <TabsContent value="profile" className="mt-6">
+              <ProfileSettings />
+            </TabsContent>
 
             <TabsContent value="company" className="mt-6">
               <CompanySettings />
@@ -55,6 +78,10 @@ const Settings = () => {
 
             <TabsContent value="permissions" className="mt-6">
               <PermissionsInfo />
+            </TabsContent>
+
+            <TabsContent value="plans" className="mt-6">
+              <PlansSettings />
             </TabsContent>
           </Tabs>
         </motion.div>

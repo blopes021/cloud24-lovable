@@ -16,6 +16,7 @@ import {
   FileText,
   DollarSign,
   MessageCircle,
+  Shield,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
@@ -28,9 +29,9 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const location = useLocation();
   const navigate = useNavigate();
-  const { company, signOut } = useAuth();
+  const { company, profile, signOut } = useAuth();
 
-  const navItems = [
+  const baseNavItems = [
     { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard" },
     { icon: Smartphone, label: "WhatsApp", href: "/dashboard/instancias" },
     { icon: MessageCircle, label: "Atendimento", href: "/dashboard/chat" },
@@ -42,6 +43,10 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
     { icon: Bot, label: "Agente IA", href: "/dashboard/agente-ia" },
     { icon: Settings, label: "Configurações", href: "/dashboard/configuracoes" },
   ];
+
+  const navItems = profile?.is_superadmin
+    ? [...baseNavItems, { icon: Shield, label: "Super Admin", href: "/superadmin" }]
+    : baseNavItems;
 
   const handleLogout = async () => {
     await signOut();
