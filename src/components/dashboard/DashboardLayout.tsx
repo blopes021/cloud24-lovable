@@ -1,0 +1,129 @@
+import { useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { 
+  MessageSquare, 
+  LayoutDashboard, 
+  Settings, 
+  Bot, 
+  Users, 
+  BarChart3,
+  LogOut,
+  Menu,
+  X,
+  Smartphone
+} from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+
+interface DashboardLayoutProps {
+  children: React.ReactNode;
+}
+
+const DashboardLayout = ({ children }: DashboardLayoutProps) => {
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const location = useLocation();
+
+  const navItems = [
+    { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard" },
+    { icon: Smartphone, label: "Instâncias WhatsApp", href: "/dashboard/instancias" },
+    { icon: Bot, label: "Agente IA", href: "/dashboard/agente-ia" },
+    { icon: Users, label: "Contatos", href: "/dashboard/contatos" },
+    { icon: BarChart3, label: "Analytics", href: "/dashboard/analytics" },
+    { icon: Settings, label: "Configurações", href: "/dashboard/configuracoes" },
+  ];
+
+  return (
+    <div className="min-h-screen bg-muted/30 flex">
+      {/* Sidebar */}
+      <AnimatePresence mode="wait">
+        {sidebarOpen && (
+          <motion.aside
+            initial={{ x: -280 }}
+            animate={{ x: 0 }}
+            exit={{ x: -280 }}
+            transition={{ duration: 0.3 }}
+            className="fixed lg:relative z-40 w-[280px] h-screen bg-card border-r border-border flex flex-col"
+          >
+            {/* Logo */}
+            <div className="p-6 border-b border-border">
+              <Link to="/" className="flex items-center gap-2">
+                <div className="w-10 h-10 rounded-xl gradient-primary flex items-center justify-center">
+                  <MessageSquare className="w-5 h-5 text-primary-foreground" />
+                </div>
+                <span className="text-xl font-bold">
+                  <span className="gradient-text">Zapi</span>
+                  <span className="text-foreground">Connect</span>
+                </span>
+              </Link>
+            </div>
+
+            {/* Company Info */}
+            <div className="p-4 mx-4 mt-4 rounded-xl bg-accent">
+              <p className="font-semibold text-sm">Minha Empresa LTDA</p>
+              <p className="text-xs text-muted-foreground">Plano Professional</p>
+            </div>
+
+            {/* Navigation */}
+            <nav className="flex-1 p-4 space-y-1">
+              {navItems.map((item) => {
+                const isActive = location.pathname === item.href;
+                return (
+                  <Link
+                    key={item.label}
+                    to={item.href}
+                    className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${
+                      isActive
+                        ? "bg-primary text-primary-foreground"
+                        : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                    }`}
+                  >
+                    <item.icon className="w-5 h-5" />
+                    <span className="font-medium">{item.label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+
+            {/* Logout */}
+            <div className="p-4 border-t border-border">
+              <Link to="/">
+                <Button variant="ghost" className="w-full justify-start gap-3">
+                  <LogOut className="w-5 h-5" />
+                  Sair
+                </Button>
+              </Link>
+            </div>
+          </motion.aside>
+        )}
+      </AnimatePresence>
+
+      {/* Overlay for mobile */}
+      {sidebarOpen && (
+        <div 
+          className="fixed inset-0 bg-black/50 z-30 lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
+      {/* Main Content */}
+      <div className="flex-1 flex flex-col min-h-screen">
+        {/* Top Bar */}
+        <header className="h-16 bg-card border-b border-border flex items-center px-6">
+          <button
+            onClick={() => setSidebarOpen(!sidebarOpen)}
+            className="p-2 hover:bg-accent rounded-lg transition-colors"
+          >
+            {sidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+        </header>
+
+        {/* Page Content */}
+        <main className="flex-1 p-6">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+};
+
+export default DashboardLayout;
