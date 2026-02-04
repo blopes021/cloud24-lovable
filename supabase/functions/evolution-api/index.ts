@@ -46,7 +46,7 @@ serve(async (req) => {
       });
     }
 
-    const { action, instanceId, instanceName } = await req.json();
+    const { action, instanceId, instanceName, phone, message, mediaUrl, mediaType } = await req.json();
     
     console.log(`Evolution API action: ${action}, instanceId: ${instanceId}`);
 
@@ -185,6 +185,48 @@ serve(async (req) => {
         console.log("Delete result:", data);
 
         result = { deleted: true };
+        break;
+      }
+
+      case "sendText": {
+        // Send text message
+        if (!phone || !message) {
+          throw new Error("Phone and message are required");
+        }
+
+        const response = await fetch(`${EVOLUTION_API_URL}/message/sendText/${instance.instance_name}`, {
+          method: "POST",
+          headers: evolutionHeaders,
+          body: JSON.stringify({
+            number: phone.replace(/\D/g, ""),
+            text: message,
+          }),
+        });
+
+        result = await response.json();
+        console.log("Send text result:", result);
+        break;
+      }
+
+      case "sendMedia": {
+        // Send media message (image, document, etc.)
+        if (!phone || !mediaUrl) {
+          throw new Error("Phone and mediaUrl are required");
+        }
+
+        const response = await fetch(`${EVOLUTION_API_URL}/message/sendMedia/${instance.instance_name}`, {
+          method: "POST",
+          headers: evolutionHeaders,
+          body: JSON.stringify({
+            number: phone.replace(/\D/g, ""),
+            mediatype: mediaType || "image",
+            media: mediaUrl,
+            caption: message || "",
+          }),
+        });
+
+        result = await response.json();
+        console.log("Send media result:", result);
         break;
       }
 
