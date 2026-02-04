@@ -60,7 +60,7 @@ export function GenerateQuoteButton({ order, variant = "outline", size = "sm" }:
       });
 
       // Navigate to quotes page
-      navigate("/quotes");
+      navigate("/dashboard/orcamentos");
     } catch (err) {
       console.error("Error generating quote:", err);
       toast({
