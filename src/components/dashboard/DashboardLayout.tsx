@@ -1,19 +1,20 @@
 import { useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { 
-  MessageSquare, 
-  LayoutDashboard, 
-  Settings, 
-  Bot, 
-  Users, 
+import {
+  MessageSquare,
+  LayoutDashboard,
+  Settings,
+  Bot,
+  Users,
   BarChart3,
   LogOut,
   Menu,
   X,
-  Smartphone
+  Smartphone,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -22,6 +23,8 @@ interface DashboardLayoutProps {
 const DashboardLayout = ({ children }: DashboardLayoutProps) => {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const location = useLocation();
+  const navigate = useNavigate();
+  const { company, signOut } = useAuth();
 
   const navItems = [
     { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard" },
@@ -31,6 +34,24 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
     { icon: BarChart3, label: "Analytics", href: "/dashboard/analytics" },
     { icon: Settings, label: "Configurações", href: "/dashboard/configuracoes" },
   ];
+
+  const handleLogout = async () => {
+    await signOut();
+    navigate("/");
+  };
+
+  const getPlanLabel = (plan?: string) => {
+    switch (plan) {
+      case "starter":
+        return "Plano Starter";
+      case "pro":
+        return "Plano Professional";
+      case "enterprise":
+        return "Plano Enterprise";
+      default:
+        return "Plano Starter";
+    }
+  };
 
   return (
     <div className="min-h-screen bg-muted/30 flex">
@@ -59,8 +80,8 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
 
             {/* Company Info */}
             <div className="p-4 mx-4 mt-4 rounded-xl bg-accent">
-              <p className="font-semibold text-sm">Minha Empresa LTDA</p>
-              <p className="text-xs text-muted-foreground">Plano Professional</p>
+              <p className="font-semibold text-sm">{company?.name || "Minha Empresa"}</p>
+              <p className="text-xs text-muted-foreground">{getPlanLabel(company?.plan)}</p>
             </div>
 
             {/* Navigation */}
@@ -86,12 +107,14 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
 
             {/* Logout */}
             <div className="p-4 border-t border-border">
-              <Link to="/">
-                <Button variant="ghost" className="w-full justify-start gap-3">
-                  <LogOut className="w-5 h-5" />
-                  Sair
-                </Button>
-              </Link>
+              <Button
+                variant="ghost"
+                className="w-full justify-start gap-3"
+                onClick={handleLogout}
+              >
+                <LogOut className="w-5 h-5" />
+                Sair
+              </Button>
             </div>
           </motion.aside>
         )}
@@ -99,7 +122,7 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
 
       {/* Overlay for mobile */}
       {sidebarOpen && (
-        <div 
+        <div
           className="fixed inset-0 bg-black/50 z-30 lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
@@ -118,9 +141,7 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
         </header>
 
         {/* Page Content */}
-        <main className="flex-1 p-6">
-          {children}
-        </main>
+        <main className="flex-1 p-6">{children}</main>
       </div>
     </div>
   );

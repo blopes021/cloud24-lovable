@@ -5,29 +5,72 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { MessageSquare, Eye, EyeOff, ArrowLeft } from "lucide-react";
 import { motion } from "framer-motion";
+import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
+import { z } from "zod";
+
+const loginSchema = z.object({
+  email: z.string().email("Email inválido"),
+  password: z.string().min(6, "Senha deve ter no mínimo 6 caracteres"),
+});
 
 const Login = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
   const navigate = useNavigate();
+  const { signIn, user } = useAuth();
   const { toast } = useToast();
+
+  // Redirect if already logged in
+  if (user) {
+    navigate("/dashboard");
+    return null;
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsLoading(true);
-    
-    // Simular login - integrar com backend depois
-    setTimeout(() => {
-      setIsLoading(false);
-      toast({
-        title: "Login simulado",
-        description: "Conecte o Lovable Cloud para autenticação real.",
+    setErrors({});
+
+    // Validate
+    const result = loginSchema.safeParse({ email, password });
+    if (!result.success) {
+      const fieldErrors: { email?: string; password?: string } = {};
+      result.error.errors.forEach((err) => {
+        if (err.path[0] === "email") fieldErrors.email = err.message;
+        if (err.path[0] === "password") fieldErrors.password = err.message;
       });
-      navigate("/dashboard");
-    }, 1000);
+      setErrors(fieldErrors);
+      return;
+    }
+
+    setIsLoading(true);
+
+    const { error } = await signIn(email, password);
+
+    if (error) {
+      setIsLoading(false);
+      let message = "Erro ao fazer login";
+      if (error.message.includes("Invalid login credentials")) {
+        message = "Email ou senha incorretos";
+      } else if (error.message.includes("Email not confirmed")) {
+        message = "Confirme seu email antes de fazer login";
+      }
+      toast({
+        title: "Erro",
+        description: message,
+        variant: "destructive",
+      });
+      return;
+    }
+
+    toast({
+      title: "Bem-vindo!",
+      description: "Login realizado com sucesso.",
+    });
+    navigate("/dashboard");
   };
 
   return (
@@ -40,8 +83,8 @@ const Login = () => {
           transition={{ duration: 0.5 }}
           className="w-full max-w-md"
         >
-          <Link 
-            to="/" 
+          <Link
+            to="/"
             className="inline-flex items-center gap-2 text-muted-foreground hover:text-primary transition-colors mb-8"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -73,8 +116,11 @@ const Login = () => {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="h-12"
+                className={`h-12 ${errors.email ? "border-destructive" : ""}`}
               />
+              {errors.email && (
+                <p className="text-sm text-destructive">{errors.email}</p>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -87,16 +133,23 @@ const Login = () => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
-                  className="h-12 pr-12"
+                  className={`h-12 pr-12 ${errors.password ? "border-destructive" : ""}`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 >
-                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                  {showPassword ? (
+                    <EyeOff className="w-5 h-5" />
+                  ) : (
+                    <Eye className="w-5 h-5" />
+                  )}
                 </button>
               </div>
+              {errors.password && (
+                <p className="text-sm text-destructive">{errors.password}</p>
+              )}
             </div>
 
             <div className="flex items-center justify-between">
@@ -109,10 +162,10 @@ const Login = () => {
               </a>
             </div>
 
-            <Button 
-              type="submit" 
-              variant="hero" 
-              size="lg" 
+            <Button
+              type="submit"
+              variant="hero"
+              size="lg"
               className="w-full"
               disabled={isLoading}
             >
@@ -122,7 +175,10 @@ const Login = () => {
 
           <p className="text-center text-muted-foreground mt-8">
             Não tem uma conta?{" "}
-            <Link to="/registro" className="text-primary hover:underline font-medium">
+            <Link
+              to="/registro"
+              className="text-primary hover:underline font-medium"
+            >
               Criar conta
             </Link>
           </p>
@@ -144,7 +200,7 @@ const Login = () => {
             Automatize seu WhatsApp com IA
           </h2>
           <p className="text-white/80">
-            Conecte múltiplas instâncias, configure agentes inteligentes e 
+            Conecte múltiplas instâncias, configure agentes inteligentes e
             escale seu atendimento em minutos.
           </p>
         </motion.div>

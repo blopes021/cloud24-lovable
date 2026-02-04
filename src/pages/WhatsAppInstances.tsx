@@ -3,15 +3,14 @@ import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { 
-  Plus, 
-  Smartphone, 
-  QrCode, 
-  Trash2, 
+import {
+  Plus,
+  Smartphone,
+  QrCode,
+  Trash2,
   RefreshCw,
   CheckCircle,
   XCircle,
-  Copy
 } from "lucide-react";
 import { motion } from "framer-motion";
 import {
@@ -22,95 +21,68 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { useToast } from "@/hooks/use-toast";
-
-interface Instance {
-  id: string;
-  name: string;
-  number: string;
-  status: "connected" | "disconnected" | "connecting";
-  messagesTotal: number;
-  lastActivity: string;
-}
+import { useWhatsAppInstances, WhatsAppInstance } from "@/hooks/useWhatsAppInstances";
 
 const WhatsAppInstances = () => {
-  const [instances, setInstances] = useState<Instance[]>([
-    {
-      id: "1",
-      name: "WhatsApp Principal",
-      number: "+55 11 99999-1234",
-      status: "connected",
-      messagesTotal: 15847,
-      lastActivity: "Há 2 minutos",
-    },
-    {
-      id: "2",
-      name: "WhatsApp Suporte",
-      number: "+55 11 99999-5678",
-      status: "disconnected",
-      messagesTotal: 8421,
-      lastActivity: "Há 3 horas",
-    },
-  ]);
-  
+  const {
+    instances,
+    isLoading,
+    createInstance,
+    connectInstance,
+    disconnectInstance,
+    deleteInstance,
+  } = useWhatsAppInstances();
+
   const [newInstanceName, setNewInstanceName] = useState("");
   const [isCreating, setIsCreating] = useState(false);
   const [showQrDialog, setShowQrDialog] = useState(false);
-  const [selectedInstance, setSelectedInstance] = useState<Instance | null>(null);
-  const { toast } = useToast();
+  const [selectedInstance, setSelectedInstance] = useState<WhatsAppInstance | null>(null);
+  const [qrCode, setQrCode] = useState<string | null>(null);
+  const [createDialogOpen, setCreateDialogOpen] = useState(false);
 
-  const handleCreateInstance = () => {
+  const handleCreateInstance = async () => {
     if (!newInstanceName.trim()) return;
-    
+
     setIsCreating(true);
-    
-    setTimeout(() => {
-      const newInstance: Instance = {
-        id: Date.now().toString(),
-        name: newInstanceName,
-        number: "Aguardando conexão",
-        status: "disconnected",
-        messagesTotal: 0,
-        lastActivity: "Nunca",
-      };
-      
-      setInstances([...instances, newInstance]);
+    const { data } = await createInstance(newInstanceName);
+    setIsCreating(false);
+
+    if (data) {
       setNewInstanceName("");
-      setIsCreating(false);
-      setSelectedInstance(newInstance);
-      setShowQrDialog(true);
-      
-      toast({
-        title: "Instância criada!",
-        description: "Escaneie o QR Code para conectar.",
-      });
-    }, 1000);
+      setCreateDialogOpen(false);
+      setSelectedInstance(data);
+      handleConnect(data);
+    }
   };
 
-  const handleConnect = (instance: Instance) => {
+  const handleConnect = async (instance: WhatsAppInstance) => {
     setSelectedInstance(instance);
     setShowQrDialog(true);
+    setQrCode(null);
+
+    const { data } = await connectInstance(instance.id);
+    if (data?.qrCode) {
+      setQrCode(data.qrCode);
+    }
   };
 
-  const handleDisconnect = (id: string) => {
-    setInstances(
-      instances.map((i) =>
-        i.id === id ? { ...i, status: "disconnected" as const, number: "Desconectado" } : i
-      )
+  const handleDisconnect = async (id: string) => {
+    await disconnectInstance(id);
+  };
+
+  const handleDelete = async (id: string) => {
+    await deleteInstance(id);
+  };
+
+  if (isLoading) {
+    return (
+      <DashboardLayout>
+        <div className="flex items-center justify-center h-64">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+        </div>
+      </DashboardLayout>
     );
-    toast({
-      title: "Instância desconectada",
-      description: "A conexão WhatsApp foi encerrada.",
-    });
-  };
-
-  const handleDelete = (id: string) => {
-    setInstances(instances.filter((i) => i.id !== id));
-    toast({
-      title: "Instância removida",
-      description: "A instância foi excluída com sucesso.",
-    });
-  };
+  }
 
   return (
     <DashboardLayout>
@@ -122,8 +94,8 @@ const WhatsAppInstances = () => {
               Gerencie suas conexões com o WhatsApp via Evolution API
             </p>
           </div>
-          
-          <Dialog>
+
+          <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
             <DialogTrigger asChild>
               <Button variant="hero">
                 <Plus className="w-4 h-4" />
@@ -147,8 +119,8 @@ const WhatsAppInstances = () => {
                     onChange={(e) => setNewInstanceName(e.target.value)}
                   />
                 </div>
-                <Button 
-                  variant="hero" 
+                <Button
+                  variant="hero"
                   className="w-full"
                   onClick={handleCreateInstance}
                   disabled={isCreating || !newInstanceName.trim()}
@@ -173,11 +145,13 @@ const WhatsAppInstances = () => {
               <div className="p-6">
                 <div className="flex items-start justify-between mb-4">
                   <div className="flex items-center gap-4">
-                    <div className={`w-14 h-14 rounded-xl flex items-center justify-center ${
-                      instance.status === "connected" 
-                        ? "bg-whatsapp/10 text-whatsapp" 
-                        : "bg-muted text-muted-foreground"
-                    }`}>
+                    <div
+                      className={`w-14 h-14 rounded-xl flex items-center justify-center ${
+                        instance.status === "connected"
+                          ? "bg-whatsapp/10 text-whatsapp"
+                          : "bg-muted text-muted-foreground"
+                      }`}
+                    >
                       <Smartphone className="w-7 h-7" />
                     </div>
                     <div>
@@ -189,7 +163,11 @@ const WhatsAppInstances = () => {
                           <XCircle className="w-4 h-4 text-muted-foreground" />
                         )}
                         <span className="text-sm text-muted-foreground">
-                          {instance.status === "connected" ? "Conectado" : "Desconectado"}
+                          {instance.status === "connected"
+                            ? "Conectado"
+                            : instance.status === "connecting"
+                            ? "Conectando..."
+                            : "Desconectado"}
                         </span>
                       </div>
                     </div>
@@ -199,23 +177,30 @@ const WhatsAppInstances = () => {
                 <div className="grid grid-cols-2 gap-4 mb-4">
                   <div className="bg-muted/50 rounded-lg p-3">
                     <p className="text-xs text-muted-foreground">Número</p>
-                    <p className="font-medium text-sm">{instance.number}</p>
+                    <p className="font-medium text-sm">
+                      {instance.phone_number || "Aguardando conexão"}
+                    </p>
                   </div>
                   <div className="bg-muted/50 rounded-lg p-3">
                     <p className="text-xs text-muted-foreground">Total Mensagens</p>
-                    <p className="font-medium text-sm">{instance.messagesTotal.toLocaleString()}</p>
+                    <p className="font-medium text-sm">
+                      {instance.messages_total.toLocaleString()}
+                    </p>
                   </div>
                 </div>
 
                 <p className="text-xs text-muted-foreground mb-4">
-                  Última atividade: {instance.lastActivity}
+                  Última atividade:{" "}
+                  {instance.last_activity
+                    ? new Date(instance.last_activity).toLocaleString("pt-BR")
+                    : "Nunca"}
                 </p>
 
                 <div className="flex gap-2">
                   {instance.status === "connected" ? (
-                    <Button 
-                      variant="outline" 
-                      size="sm" 
+                    <Button
+                      variant="outline"
+                      size="sm"
                       className="flex-1"
                       onClick={() => handleDisconnect(instance.id)}
                     >
@@ -223,9 +208,9 @@ const WhatsAppInstances = () => {
                       Desconectar
                     </Button>
                   ) : (
-                    <Button 
-                      variant="whatsapp" 
-                      size="sm" 
+                    <Button
+                      variant="whatsapp"
+                      size="sm"
                       className="flex-1"
                       onClick={() => handleConnect(instance)}
                     >
@@ -233,8 +218,8 @@ const WhatsAppInstances = () => {
                       Conectar
                     </Button>
                   )}
-                  <Button 
-                    variant="ghost" 
+                  <Button
+                    variant="ghost"
                     size="sm"
                     onClick={() => handleDelete(instance.id)}
                     className="text-destructive hover:text-destructive hover:bg-destructive/10"
@@ -268,44 +253,44 @@ const WhatsAppInstances = () => {
               </DialogDescription>
             </DialogHeader>
             <div className="flex flex-col items-center py-6">
-              <div className="w-64 h-64 bg-muted rounded-2xl flex items-center justify-center mb-4">
-                <div className="text-center">
-                  <QrCode className="w-32 h-32 mx-auto text-muted-foreground mb-2" />
-                  <p className="text-sm text-muted-foreground">
-                    QR Code da Evolution API
-                  </p>
-                </div>
+              <div className="w-64 h-64 bg-muted rounded-2xl flex items-center justify-center mb-4 overflow-hidden">
+                {qrCode ? (
+                  <img
+                    src={`data:image/png;base64,${qrCode}`}
+                    alt="QR Code"
+                    className="w-full h-full object-contain"
+                  />
+                ) : (
+                  <div className="text-center">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-2"></div>
+                    <p className="text-sm text-muted-foreground">
+                      Gerando QR Code...
+                    </p>
+                  </div>
+                )}
               </div>
               <p className="text-sm text-muted-foreground text-center">
                 Abra o WhatsApp no seu celular, vá em{" "}
-                <strong>Configurações → Dispositivos conectados → Conectar dispositivo</strong>
+                <strong>
+                  Configurações → Dispositivos conectados → Conectar dispositivo
+                </strong>
               </p>
             </div>
             <div className="flex gap-2">
-              <Button variant="outline" className="flex-1" onClick={() => setShowQrDialog(false)}>
-                Cancelar
-              </Button>
-              <Button 
-                variant="whatsapp" 
+              <Button
+                variant="outline"
                 className="flex-1"
-                onClick={() => {
-                  if (selectedInstance) {
-                    setInstances(
-                      instances.map((i) =>
-                        i.id === selectedInstance.id 
-                          ? { ...i, status: "connected" as const, number: "+55 11 99999-0000" } 
-                          : i
-                      )
-                    );
-                  }
-                  setShowQrDialog(false);
-                  toast({
-                    title: "Conectado com sucesso!",
-                    description: "Sua instância WhatsApp está ativa.",
-                  });
-                }}
+                onClick={() => setShowQrDialog(false)}
               >
-                Simular Conexão
+                Fechar
+              </Button>
+              <Button
+                variant="whatsapp"
+                className="flex-1"
+                onClick={() => selectedInstance && handleConnect(selectedInstance)}
+              >
+                <RefreshCw className="w-4 h-4" />
+                Atualizar QR
               </Button>
             </div>
           </DialogContent>
