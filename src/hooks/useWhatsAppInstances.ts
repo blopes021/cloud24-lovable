@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
+import type { RealtimePostgresChangesPayload } from "@supabase/supabase-js";
 
 export interface WhatsAppInstance {
   id: string;
@@ -57,6 +58,47 @@ export function useWhatsAppInstances() {
   useEffect(() => {
     fetchInstances();
   }, [fetchInstances]);
+
+  // Subscribe to realtime updates
+  useEffect(() => {
+    if (!company) return;
+
+    const channel = supabase
+      .channel(`whatsapp-instances-${company.id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "whatsapp_instances",
+          filter: `company_id=eq.${company.id}`,
+        },
+        (payload: RealtimePostgresChangesPayload<WhatsAppInstance>) => {
+          console.log("Realtime update received:", payload);
+
+          if (payload.eventType === "INSERT") {
+            setInstances((prev) => [payload.new as WhatsAppInstance, ...prev]);
+          } else if (payload.eventType === "UPDATE") {
+            setInstances((prev) =>
+              prev.map((instance) =>
+                instance.id === (payload.new as WhatsAppInstance).id
+                  ? (payload.new as WhatsAppInstance)
+                  : instance
+              )
+            );
+          } else if (payload.eventType === "DELETE") {
+            setInstances((prev) =>
+              prev.filter((instance) => instance.id !== (payload.old as WhatsAppInstance).id)
+            );
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [company]);
 
   const createInstance = async (name: string): Promise<{ data: WhatsAppInstance | null; error: Error | null }> => {
     if (!company) {
