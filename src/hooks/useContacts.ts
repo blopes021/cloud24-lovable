@@ -17,6 +17,7 @@ export interface Contact {
   zip_code: string | null;
   notes: string | null;
   tags: string[];
+  profile_picture_url: string | null;
   created_at: string;
   updated_at: string;
 }

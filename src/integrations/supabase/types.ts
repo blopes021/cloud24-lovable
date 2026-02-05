@@ -208,6 +208,7 @@ export type Database = {
           name: string
           notes: string | null
           phone: string | null
+          profile_picture_url: string | null
           state: string | null
           tags: string[] | null
           updated_at: string
@@ -225,6 +226,7 @@ export type Database = {
           name: string
           notes?: string | null
           phone?: string | null
+          profile_picture_url?: string | null
           state?: string | null
           tags?: string[] | null
           updated_at?: string
@@ -242,6 +244,7 @@ export type Database = {
           name?: string
           notes?: string | null
           phone?: string | null
+          profile_picture_url?: string | null
           state?: string | null
           tags?: string[] | null
           updated_at?: string

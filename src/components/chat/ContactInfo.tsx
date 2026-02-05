@@ -1,4 +1,5 @@
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -37,6 +38,12 @@ export function ContactInfo({ ticket, onClose }: ContactInfoProps) {
           {/* Contact Avatar & Name */}
           <div className="flex flex-col items-center text-center">
             <Avatar className="h-20 w-20 mb-3">
+              {contact?.profile_picture_url && (
+                <AvatarImage 
+                  src={contact.profile_picture_url} 
+                  alt={contact?.name || "Contato"} 
+                />
+              )}
               <AvatarFallback className="bg-primary/10 text-primary text-2xl">
                 {contact?.name?.charAt(0).toUpperCase() || "#"}
               </AvatarFallback>

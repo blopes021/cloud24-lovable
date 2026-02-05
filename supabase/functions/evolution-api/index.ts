@@ -369,6 +369,27 @@ serve(async (req) => {
         break;
       }
 
+      case "getProfilePicture": {
+        // Get profile picture for a WhatsApp number
+        if (!phone) {
+          throw new Error("Phone number is required");
+        }
+
+        console.log("Getting profile picture for:", phone);
+
+        const response = await fetch(`${EVOLUTION_API_URL}/chat/fetchProfilePictureUrl/${instance.instance_name}`, {
+          method: "POST",
+          headers: evolutionHeaders,
+          body: JSON.stringify({
+            number: phone.replace(/\D/g, ""),
+          }),
+        });
+
+        result = await response.json();
+        console.log("Profile picture result:", JSON.stringify(result, null, 2));
+        break;
+      }
+
       case "sendText": {
         // Send text message
         if (!phone || !message) {

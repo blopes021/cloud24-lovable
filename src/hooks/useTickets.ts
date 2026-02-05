@@ -26,6 +26,7 @@ export interface Ticket {
     whatsapp: string | null;
     phone: string | null;
     email: string | null;
+    profile_picture_url?: string | null;
   } | null;
   queue?: {
     id: string;
@@ -38,7 +39,7 @@ export interface Message {
   id: string;
   ticket_id: string;
   content: string;
-  sender_type: "customer" | "agent" | "bot";
+  sender_type: "contact" | "user" | "bot";
   sender_id: string | null;
   sender_name: string | null;
   is_from_me: boolean;
@@ -90,7 +91,7 @@ export function useTickets() {
       .from("tickets")
       .select(`
         *,
-        contact:contacts(id, name, whatsapp, phone, email),
+        contact:contacts(id, name, whatsapp, phone, email, profile_picture_url),
         queue:queues(id, name, color)
       `)
       .eq("company_id", company.id)
@@ -174,7 +175,7 @@ export function useTickets() {
       })
       .select(`
         *,
-        contact:contacts(id, name, whatsapp, phone, email),
+        contact:contacts(id, name, whatsapp, phone, email, profile_picture_url),
         queue:queues(id, name, color)
       `)
       .single();
@@ -326,7 +327,7 @@ export function useMessages(ticketId: string | null) {
       .insert({
         ticket_id: ticketId,
         content: content.trim(),
-        sender_type: "agent",
+        sender_type: "user",
         sender_id: user?.id || null,
         sender_name: profile?.full_name || "Atendente",
         is_from_me: true,
