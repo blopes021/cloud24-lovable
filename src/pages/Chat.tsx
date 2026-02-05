@@ -42,7 +42,14 @@ const Chat = () => {
   const [newTicketContactId, setNewTicketContactId] = useState<string>("");
   const [newTicketQueueId, setNewTicketQueueId] = useState<string>("");
 
-  const { messages, isLoading: messagesLoading, sendMessage } = useMessages(
+  const { 
+    messages, 
+    isLoading: messagesLoading, 
+    sendMessage, 
+    replyingTo, 
+    setReplyingTo,
+    addReaction,
+  } = useMessages(
     selectedTicket?.id || null
   );
 
@@ -87,8 +94,16 @@ const Chat = () => {
     );
   };
 
-  const handleSendMessage = async (content: string) => {
-    await sendMessage(content);
+  const handleSendMessage = async (content: string, replyToId?: string, mediaUrl?: string, mediaType?: string) => {
+    await sendMessage(content, replyToId, mediaUrl, mediaType);
+  };
+
+  const handleReply = (message: any) => {
+    setReplyingTo(message);
+  };
+
+  const handleReact = (messageId: string, reaction: string) => {
+    addReaction(messageId, reaction);
   };
 
   const handleCreateQueue = async (data: { name: string; color: string }) => {
@@ -122,10 +137,17 @@ const Chat = () => {
               />
               <div className="flex-1 flex overflow-hidden">
                 <div className="flex-1 flex flex-col">
-                  <MessageList messages={messages} isLoading={messagesLoading} />
+                  <MessageList 
+                    messages={messages} 
+                    isLoading={messagesLoading}
+                    onReply={handleReply}
+                    onReact={handleReact}
+                  />
                   <MessageInput
                     onSend={handleSendMessage}
                     disabled={selectedTicket.status === "closed"}
+                    replyingTo={replyingTo}
+                    onCancelReply={() => setReplyingTo(null)}
                   />
                 </div>
                 {showContactInfo && (
