@@ -649,6 +649,38 @@ export type Database = {
           },
         ]
       }
+      message_reactions: {
+        Row: {
+          created_at: string
+          id: string
+          message_id: string
+          reaction: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          message_id: string
+          reaction: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message_id?: string
+          reaction?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "message_reactions_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       messages: {
         Row: {
           content: string
@@ -657,6 +689,7 @@ export type Database = {
           is_from_me: boolean | null
           media_type: string | null
           media_url: string | null
+          reply_to_message_id: string | null
           sender_id: string | null
           sender_name: string | null
           sender_type: string
@@ -670,6 +703,7 @@ export type Database = {
           is_from_me?: boolean | null
           media_type?: string | null
           media_url?: string | null
+          reply_to_message_id?: string | null
           sender_id?: string | null
           sender_name?: string | null
           sender_type: string
@@ -683,6 +717,7 @@ export type Database = {
           is_from_me?: boolean | null
           media_type?: string | null
           media_url?: string | null
+          reply_to_message_id?: string | null
           sender_id?: string | null
           sender_name?: string | null
           sender_type?: string
@@ -690,6 +725,13 @@ export type Database = {
           whatsapp_message_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "messages_reply_to_message_id_fkey"
+            columns: ["reply_to_message_id"]
+            isOneToOne: false
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "messages_ticket_id_fkey"
             columns: ["ticket_id"]

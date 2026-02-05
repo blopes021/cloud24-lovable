@@ -46,6 +46,17 @@ export interface Message {
   media_type: string | null;
   media_url: string | null;
   whatsapp_message_id: string | null;
+  reply_to_message_id: string | null;
+  reply_to?: Message | null;
+  reactions?: MessageReaction[];
+  created_at: string;
+}
+
+export interface MessageReaction {
+  id: string;
+  message_id: string;
+  user_id: string | null;
+  reaction: string;
   created_at: string;
 }
 
@@ -263,8 +274,9 @@ export function useTickets() {
   };
 }
 
-export function useMessages(ticketId: string | null) {
+export function useMessages(ticketId: string | null, onReplyClick?: (message: Message) => void) {
   const [messages, setMessages] = useState<Message[]>([]);
+  const [replyingTo, setReplyingTo] = useState<Message | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
   const { user, profile } = useAuth();
@@ -285,7 +297,25 @@ export function useMessages(ticketId: string | null) {
     if (error) {
       console.error("Error fetching messages:", error);
     } else {
-      setMessages((data as unknown as Message[]) || []);
+      const messagesWithReplies = (data as unknown as Message[]) || [];
+      // Fetch reactions for all messages
+      const messageIds = messagesWithReplies.map(m => m.id);
+      if (messageIds.length > 0) {
+        const { data: reactions } = await supabase
+          .from("message_reactions")
+          .select("*")
+          .in("message_id", messageIds);
+        
+        // Attach reactions to messages
+        messagesWithReplies.forEach(msg => {
+          msg.reactions = (reactions || []).filter(r => r.message_id === msg.id);
+          // Attach reply_to message if exists
+          if (msg.reply_to_message_id) {
+            msg.reply_to = messagesWithReplies.find(m => m.id === msg.reply_to_message_id) || null;
+          }
+        });
+      }
+      setMessages(messagesWithReplies);
     }
     setIsLoading(false);
   }, [ticketId]);
@@ -319,18 +349,21 @@ export function useMessages(ticketId: string | null) {
     };
   }, [ticketId]);
 
-  const sendMessage = async (content: string) => {
-    if (!ticketId || !content.trim()) return { error: new Error("Dados inválidos") };
+  const sendMessage = async (content: string, replyToId?: string, mediaUrl?: string, mediaType?: string) => {
+    if (!ticketId || (!content.trim() && !mediaUrl)) return { error: new Error("Dados inválidos") };
 
     const { error } = await supabase
       .from("messages")
       .insert({
         ticket_id: ticketId,
-        content: content.trim(),
+        content: content.trim() || (mediaType ? `[${mediaType}]` : ""),
         sender_type: "user",
         sender_id: user?.id || null,
         sender_name: profile?.full_name || "Atendente",
         is_from_me: true,
+        reply_to_message_id: replyToId || null,
+        media_url: mediaUrl || null,
+        media_type: mediaType || null,
       });
 
     if (error) {
@@ -341,6 +374,8 @@ export function useMessages(ticketId: string | null) {
       });
       return { error };
     }
+    
+    setReplyingTo(null);
 
     // Update ticket last message
     await supabase
@@ -354,10 +389,39 @@ export function useMessages(ticketId: string | null) {
     return { error: null };
   };
 
+  const addReaction = async (messageId: string, reaction: string) => {
+    const { error } = await supabase
+      .from("message_reactions")
+      .insert({
+        message_id: messageId,
+        user_id: user?.id || null,
+        reaction,
+      });
+    
+    if (error && !error.message.includes("duplicate")) {
+      toast({
+        title: "Erro ao reagir",
+        description: error.message,
+        variant: "destructive",
+      });
+    } else {
+      fetchMessages();
+    }
+  };
+
+  const removeReaction = async (reactionId: string) => {
+    await supabase.from("message_reactions").delete().eq("id", reactionId);
+    fetchMessages();
+  };
+
   return {
     messages,
     isLoading,
     sendMessage,
     refetch: fetchMessages,
+    replyingTo,
+    setReplyingTo,
+    addReaction,
+    removeReaction,
   };
 }

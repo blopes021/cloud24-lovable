@@ -234,15 +234,29 @@ Regras:
   };
 
   const models = [
-    { value: "openai/gpt-4-turbo", label: "GPT-4 Turbo" },
-    { value: "openai/gpt-4o", label: "GPT-4o" },
-    { value: "openai/gpt-3.5-turbo", label: "GPT-3.5 Turbo" },
-    { value: "anthropic/claude-3-opus", label: "Claude 3 Opus" },
-    { value: "anthropic/claude-3-sonnet", label: "Claude 3 Sonnet" },
-    { value: "anthropic/claude-3-haiku", label: "Claude 3 Haiku" },
-    { value: "google/gemini-pro", label: "Gemini Pro" },
-    { value: "meta-llama/llama-3-70b-instruct", label: "Llama 3 70B" },
+    // Free Models (custo $0)
+    { value: "openrouter/free", label: "🆓 Router Gratuito (Auto)", category: "free" },
+    { value: "deepseek/deepseek-r1-0528:free", label: "🆓 DeepSeek R1 0528", category: "free" },
+    { value: "google/gemini-2.0-flash-exp:free", label: "🆓 Gemini 2.0 Flash", category: "free" },
+    { value: "meta-llama/llama-3.3-70b-instruct:free", label: "🆓 Llama 3.3 70B", category: "free" },
+    { value: "qwen/qwen3-235b-a22b:free", label: "🆓 Qwen 3 235B", category: "free" },
+    { value: "nvidia/nemotron-3-nano-30b-a3b:free", label: "🆓 NVIDIA Nemotron 30B", category: "free" },
+    { value: "mistralai/mistral-small-3.1-24b-instruct:free", label: "🆓 Mistral Small 3.1", category: "free" },
+    // Premium Models
+    { value: "openai/gpt-4o", label: "GPT-4o", category: "premium" },
+    { value: "openai/gpt-4-turbo", label: "GPT-4 Turbo", category: "premium" },
+    { value: "openai/gpt-3.5-turbo", label: "GPT-3.5 Turbo", category: "premium" },
+    { value: "anthropic/claude-3.5-sonnet", label: "Claude 3.5 Sonnet", category: "premium" },
+    { value: "anthropic/claude-3-opus", label: "Claude 3 Opus", category: "premium" },
+    { value: "anthropic/claude-3-haiku", label: "Claude 3 Haiku", category: "premium" },
+    { value: "google/gemini-2.0-flash", label: "Gemini 2.0 Flash", category: "premium" },
+    { value: "google/gemini-1.5-pro", label: "Gemini 1.5 Pro", category: "premium" },
+    { value: "deepseek/deepseek-chat", label: "DeepSeek Chat", category: "premium" },
+    { value: "meta-llama/llama-3.1-405b-instruct", label: "Llama 3.1 405B", category: "premium" },
   ];
+
+  const freeModels = models.filter(m => m.category === "free");
+  const premiumModels = models.filter(m => m.category === "premium");
 
   return (
     <DashboardLayout>
@@ -394,12 +408,24 @@ Regras:
                 onChange={(e) => setConfig({ ...config, model: e.target.value })}
                 className="w-full h-10 rounded-lg border border-input bg-background px-3 text-sm"
               >
-                {models.map((model) => (
-                  <option key={model.value} value={model.value}>
-                    {model.label}
-                  </option>
-                ))}
+                <optgroup label="🆓 Modelos Gratuitos">
+                  {freeModels.map((model) => (
+                    <option key={model.value} value={model.value}>
+                      {model.label}
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label="💎 Modelos Premium">
+                  {premiumModels.map((model) => (
+                    <option key={model.value} value={model.value}>
+                      {model.label}
+                    </option>
+                  ))}
+                </optgroup>
               </select>
+              <p className="text-xs text-muted-foreground">
+                Modelos 🆓 são gratuitos via OpenRouter. Premium requer saldo.
+              </p>
             </div>
 
             <div className="space-y-2">
