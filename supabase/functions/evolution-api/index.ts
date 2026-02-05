@@ -355,6 +355,20 @@ serve(async (req) => {
         break;
       }
 
+      case "getWebhook": {
+        // Get webhook configuration
+        console.log("Getting webhook for instance:", instance.instance_name);
+
+        const response = await fetch(`${EVOLUTION_API_URL}/webhook/find/${instance.instance_name}`, {
+          method: "GET",
+          headers: evolutionHeaders,
+        });
+
+        result = await response.json();
+        console.log("Get webhook result:", JSON.stringify(result, null, 2));
+        break;
+      }
+
       case "sendText": {
         // Send text message
         if (!phone || !message) {
