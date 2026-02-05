@@ -6,6 +6,92 @@
    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
  };
  
+// Helper to find or create a contact by phone number
+async function findOrCreateContact(
+  supabase: any,
+  companyId: string,
+  phone: string,
+  name?: string
+): Promise<any> {
+  // Clean phone number
+  const cleanPhone = phone.replace(/\D/g, "");
+  
+  // Try to find existing contact
+  const { data: existingContact } = await supabase
+    .from("contacts")
+    .select("*")
+    .eq("company_id", companyId)
+    .or(`whatsapp.eq.${cleanPhone},phone.eq.${cleanPhone}`)
+    .single();
+
+  if (existingContact) {
+    return existingContact;
+  }
+
+  // Create new contact
+  const { data: newContact, error } = await supabase
+    .from("contacts")
+    .insert({
+      company_id: companyId,
+      name: name || `+${cleanPhone}`,
+      whatsapp: cleanPhone,
+      phone: cleanPhone,
+    })
+    .select()
+    .single();
+
+  if (error) {
+    console.error("Error creating contact:", error);
+    return null;
+  }
+
+  return newContact;
+}
+
+// Helper to find or create a ticket
+async function findOrCreateTicket(
+  supabase: any,
+  companyId: string,
+  instanceId: string,
+  contactId: string
+): Promise<any> {
+  // Find open ticket for this contact and instance
+  const { data: existingTicket } = await supabase
+    .from("tickets")
+    .select("*")
+    .eq("company_id", companyId)
+    .eq("instance_id", instanceId)
+    .eq("contact_id", contactId)
+    .in("status", ["open", "pending"])
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .single();
+
+  if (existingTicket) {
+    return existingTicket;
+  }
+
+  // Create new ticket
+  const { data: newTicket, error } = await supabase
+    .from("tickets")
+    .insert({
+      company_id: companyId,
+      instance_id: instanceId,
+      contact_id: contactId,
+      status: "open",
+    })
+    .select()
+    .single();
+
+  if (error) {
+    console.error("Error creating ticket:", error);
+    return null;
+  }
+
+  console.log("Created new ticket:", newTicket.id);
+  return newTicket;
+}
+
  serve(async (req) => {
    if (req.method === "OPTIONS") {
      return new Response("ok", { headers: corsHeaders });
@@ -107,15 +193,144 @@
          break;
        }
  
-       case "messages.upsert": {
-         // Update message count and last activity
-         await supabase
-           .from("whatsapp_instances")
-           .update({
-             messages_total: instanceData.messages_total + 1,
-             last_activity: new Date().toISOString(),
-           })
-           .eq("id", instanceData.id);
+      case "messages.upsert":
+      case "MESSAGES_UPSERT": {
+        // Process incoming message
+        const messageData = data?.message || data || payload.data?.message;
+        const key = data?.key || payload.data?.key || payload.key;
+        
+        console.log("Processing message:", JSON.stringify({ messageData, key }, null, 2));
+
+        if (!messageData && !key) {
+          console.log("No message data in payload");
+          break;
+        }
+
+        // Extract message content
+        const remoteJid = key?.remoteJid || messageData?.key?.remoteJid;
+        const fromMe = key?.fromMe || messageData?.key?.fromMe || false;
+        const messageId = key?.id || messageData?.key?.id;
+        
+        // Get message content
+        let messageContent = "";
+        const message = messageData?.message || messageData;
+        
+        if (message?.conversation) {
+          messageContent = message.conversation;
+        } else if (message?.extendedTextMessage?.text) {
+          messageContent = message.extendedTextMessage.text;
+        } else if (message?.imageMessage?.caption) {
+          messageContent = message.imageMessage.caption || "[Imagem]";
+        } else if (message?.videoMessage?.caption) {
+          messageContent = message.videoMessage.caption || "[Vídeo]";
+        } else if (message?.documentMessage?.fileName) {
+          messageContent = `[Documento: ${message.documentMessage.fileName}]`;
+        } else if (message?.audioMessage) {
+          messageContent = "[Áudio]";
+        } else if (message?.stickerMessage) {
+          messageContent = "[Sticker]";
+        } else if (message?.contactMessage) {
+          messageContent = "[Contato]";
+        } else if (message?.locationMessage) {
+          messageContent = "[Localização]";
+        } else {
+          messageContent = "[Mensagem]";
+        }
+
+        // Skip if no remote JID (can't identify sender)
+        if (!remoteJid) {
+          console.log("No remoteJid in message");
+          break;
+        }
+
+        // Extract phone number from JID
+        const phoneNumber = remoteJid.split("@")[0];
+        const isGroup = remoteJid.includes("@g.us");
+
+        // Skip group messages for now (can be implemented later)
+        if (isGroup) {
+          console.log("Skipping group message");
+          break;
+        }
+
+        // Find or create contact
+        const pushName = messageData?.pushName || data?.pushName || payload.pushName;
+        const contact = await findOrCreateContact(
+          supabase,
+          instanceData.company_id,
+          phoneNumber,
+          pushName
+        );
+
+        if (!contact) {
+          console.log("Could not find or create contact");
+          break;
+        }
+
+        // Find or create ticket
+        const ticket = await findOrCreateTicket(
+          supabase,
+          instanceData.company_id,
+          instanceData.id,
+          contact.id
+        );
+
+        if (!ticket) {
+          console.log("Could not find or create ticket");
+          break;
+        }
+
+        // Check if message already exists (avoid duplicates)
+        if (messageId) {
+          const { data: existingMessage } = await supabase
+            .from("messages")
+            .select("id")
+            .eq("whatsapp_message_id", messageId)
+            .single();
+
+          if (existingMessage) {
+            console.log("Message already exists, skipping");
+            break;
+          }
+        }
+
+        // Create message
+        const { error: messageError } = await supabase
+          .from("messages")
+          .insert({
+            ticket_id: ticket.id,
+            content: messageContent,
+            sender_type: fromMe ? "agent" : "customer",
+            sender_name: fromMe ? "Você" : (pushName || contact.name),
+            is_from_me: fromMe,
+            whatsapp_message_id: messageId,
+          });
+
+        if (messageError) {
+          console.error("Error creating message:", messageError);
+        } else {
+          console.log("Message saved successfully");
+        }
+
+        // Update ticket with last message
+        await supabase
+          .from("tickets")
+          .update({
+            last_message: messageContent,
+            last_message_at: new Date().toISOString(),
+            unread_count: fromMe ? ticket.unread_count : (ticket.unread_count || 0) + 1,
+          })
+          .eq("id", ticket.id);
+
+        // Update instance message count
+        await supabase
+          .from("whatsapp_instances")
+          .update({
+            messages_total: instanceData.messages_total + 1,
+            last_activity: new Date().toISOString(),
+          })
+          .eq("id", instanceData.id);
+
          break;
        }
  

@@ -6,6 +6,15 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+// Get the webhook URL for this Supabase project
+const getWebhookUrl = () => {
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  if (!supabaseUrl) return null;
+  // Convert https://xxx.supabase.co to https://xxx.functions.supabase.co/evolution-webhook
+  const projectRef = supabaseUrl.replace("https://", "").split(".")[0];
+  return `https://${projectRef}.functions.supabase.co/evolution-webhook`;
+};
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -74,7 +83,10 @@ serve(async (req) => {
 
     switch (action) {
       case "create": {
-        // Create instance in Evolution API
+        // Create instance in Evolution API with webhook configured
+        const webhookUrl = getWebhookUrl();
+        console.log("Webhook URL for new instance:", webhookUrl);
+
         const response = await fetch(`${EVOLUTION_API_URL}/instance/create`, {
           method: "POST",
           headers: evolutionHeaders,
@@ -82,11 +94,84 @@ serve(async (req) => {
             instanceName: instanceName,
             qrcode: true,
             integration: "WHATSAPP-BAILEYS",
+            webhook: webhookUrl ? {
+              enabled: true,
+              url: webhookUrl,
+              webhookByEvents: false,
+              webhookBase64: true,
+              events: [
+                "QRCODE_UPDATED",
+                "CONNECTION_UPDATE",
+                "MESSAGES_UPSERT",
+                "MESSAGES_UPDATE",
+                "SEND_MESSAGE",
+              ],
+            } : undefined,
           }),
         });
 
         result = await response.json();
-        console.log("Create instance result:", result);
+        console.log("Create instance result:", JSON.stringify(result, null, 2));
+        break;
+      }
+
+      case "setWebhook": {
+        // Set webhook for existing instance
+        const webhookUrl = getWebhookUrl();
+        if (!webhookUrl) {
+          throw new Error("Could not determine webhook URL");
+        }
+
+        console.log("Setting webhook for instance:", instance.instance_name, "URL:", webhookUrl);
+
+        const response = await fetch(`${EVOLUTION_API_URL}/webhook/set/${instance.instance_name}`, {
+          method: "POST",
+          headers: evolutionHeaders,
+          body: JSON.stringify({
+            webhook: {
+              enabled: true,
+              url: webhookUrl,
+              webhookByEvents: false,
+              webhookBase64: true,
+              events: [
+                "QRCODE_UPDATED",
+                "CONNECTION_UPDATE", 
+                "MESSAGES_UPSERT",
+                "MESSAGES_UPDATE",
+                "SEND_MESSAGE",
+              ],
+            },
+          }),
+        });
+
+        const resultData = await response.json();
+        console.log("Set webhook result:", JSON.stringify(result, null, 2));
+        
+        // If nested approach fails, try flat approach
+        if (resultData.status === 400 || resultData.error) {
+          console.log("Trying flat webhook format...");
+          const flatResponse = await fetch(`${EVOLUTION_API_URL}/webhook/set/${instance.instance_name}`, {
+            method: "POST",
+            headers: evolutionHeaders,
+            body: JSON.stringify({
+              enabled: true,
+              url: webhookUrl,
+              webhookByEvents: false,
+              webhookBase64: true,
+              events: [
+                "QRCODE_UPDATED",
+                "CONNECTION_UPDATE", 
+                "MESSAGES_UPSERT",
+                "MESSAGES_UPDATE",
+                "SEND_MESSAGE",
+              ],
+            }),
+          });
+          result = await flatResponse.json();
+          console.log("Flat webhook result:", JSON.stringify(result, null, 2));
+        } else {
+          result = resultData;
+        }
         break;
       }
 
