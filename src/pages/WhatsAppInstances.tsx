@@ -11,6 +11,7 @@ import {
   RefreshCw,
   CheckCircle,
   XCircle,
+  Settings,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import {
@@ -33,6 +34,7 @@ const WhatsAppInstances = () => {
     deleteInstance,
     stopPolling,
     isPolling,
+    setWebhook,
   } = useWhatsAppInstances();
 
   const [newInstanceName, setNewInstanceName] = useState("");
@@ -229,15 +231,25 @@ const WhatsAppInstances = () => {
 
                 <div className="flex gap-2">
                   {instance.status === "connected" ? (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="flex-1"
-                      onClick={() => handleDisconnect(instance.id)}
-                    >
-                      <RefreshCw className="w-4 h-4" />
-                      Desconectar
-                    </Button>
+                    <>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="flex-1"
+                        onClick={() => handleDisconnect(instance.id)}
+                      >
+                        <RefreshCw className="w-4 h-4" />
+                        Desconectar
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setWebhook(instance.id)}
+                        title="Configurar webhook para receber mensagens"
+                      >
+                        <Settings className="w-4 h-4" />
+                      </Button>
+                    </>
                   ) : (
                     <Button
                       variant="whatsapp"

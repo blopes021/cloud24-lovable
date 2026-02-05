@@ -300,6 +300,32 @@ export function useWhatsAppInstances() {
     return { error: null };
   };
 
+  const setWebhook = async (instanceId: string) => {
+    const { data, error } = await supabase.functions.invoke("evolution-api", {
+      body: {
+        action: "setWebhook",
+        instanceId,
+      },
+    });
+
+    if (error) {
+      console.error("Error setting webhook:", error);
+      toast({
+        title: "Erro ao configurar webhook",
+        description: error.message,
+        variant: "destructive",
+      });
+      return { error, data: null };
+    }
+
+    toast({
+      title: "Webhook configurado!",
+      description: "As mensagens agora serão recebidas automaticamente.",
+    });
+
+    return { error: null, data };
+  };
+
   return {
     instances,
     isLoading,
@@ -312,5 +338,6 @@ export function useWhatsAppInstances() {
     startPolling: setPollingInstanceId,
     stopPolling: () => setPollingInstanceId(null),
     isPolling: pollingInstanceId !== null,
+    setWebhook,
   };
 }
