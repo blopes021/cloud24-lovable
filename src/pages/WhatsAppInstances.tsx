@@ -12,6 +12,8 @@ import {
   CheckCircle,
   XCircle,
   Settings,
+  Loader2,
+  Search,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import {
@@ -35,6 +37,7 @@ const WhatsAppInstances = () => {
     stopPolling,
     isPolling,
     setWebhook,
+    checkInstanceStatus,
   } = useWhatsAppInstances();
 
   const [newInstanceName, setNewInstanceName] = useState("");
@@ -43,6 +46,8 @@ const WhatsAppInstances = () => {
   const [selectedInstance, setSelectedInstance] = useState<WhatsAppInstance | null>(null);
   const [qrCode, setQrCode] = useState<string | null>(null);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [checkingStatus, setCheckingStatus] = useState<string | null>(null);
+  const [configuringWebhook, setConfiguringWebhook] = useState<string | null>(null);
 
   // Auto-close QR dialog when instance becomes connected
   useEffect(() => {
@@ -105,6 +110,18 @@ const WhatsAppInstances = () => {
 
   const handleDelete = async (id: string) => {
     await deleteInstance(id);
+  };
+
+  const handleCheckStatus = async (id: string) => {
+    setCheckingStatus(id);
+    await checkInstanceStatus(id);
+    setCheckingStatus(null);
+  };
+
+  const handleConfigureWebhook = async (id: string) => {
+    setConfiguringWebhook(id);
+    await setWebhook(id);
+    setConfiguringWebhook(null);
   };
 
   if (isLoading) {
@@ -244,10 +261,28 @@ const WhatsAppInstances = () => {
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => setWebhook(instance.id)}
+                        onClick={() => handleCheckStatus(instance.id)}
+                        disabled={checkingStatus === instance.id}
+                        title="Verificar status da conexão"
+                      >
+                        {checkingStatus === instance.id ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <Search className="w-4 h-4" />
+                        )}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleConfigureWebhook(instance.id)}
+                        disabled={configuringWebhook === instance.id}
                         title="Configurar webhook para receber mensagens"
                       >
-                        <Settings className="w-4 h-4" />
+                        {configuringWebhook === instance.id ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <Settings className="w-4 h-4" />
+                        )}
                       </Button>
                     </>
                   ) : (

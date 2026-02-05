@@ -50,7 +50,7 @@ export function MessageList({ messages, isLoading }: MessageListProps) {
             <Avatar className="h-8 w-8 shrink-0">
               <AvatarFallback
                 className={`text-xs ${
-                  message.sender_type === "customer"
+                  message.sender_type === "contact"
                     ? "bg-accent"
                     : message.sender_type === "bot"
                     ? "bg-primary/10 text-primary"
@@ -59,7 +59,7 @@ export function MessageList({ messages, isLoading }: MessageListProps) {
               >
                 {message.sender_type === "bot" ? (
                   <Bot className="h-4 w-4" />
-                ) : message.sender_type === "customer" ? (
+                ) : message.sender_type === "contact" ? (
                   message.sender_name?.charAt(0).toUpperCase() || <User className="h-4 w-4" />
                 ) : (
                   message.sender_name?.charAt(0).toUpperCase() || "A"

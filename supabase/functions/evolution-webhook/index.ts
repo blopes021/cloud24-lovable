@@ -6,12 +6,58 @@
    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
  };
  
+// Helper to fetch profile picture from Evolution API
+async function fetchProfilePicture(
+  instanceName: string,
+  phone: string
+): Promise<string | null> {
+  try {
+    const EVOLUTION_API_URL = Deno.env.get("EVOLUTION_API_URL");
+    const EVOLUTION_API_KEY = Deno.env.get("EVOLUTION_API_KEY");
+    
+    if (!EVOLUTION_API_URL || !EVOLUTION_API_KEY) {
+      return null;
+    }
+    
+    const response = await fetch(`${EVOLUTION_API_URL}/chat/fetchProfilePictureUrl/${instanceName}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": EVOLUTION_API_KEY,
+      },
+      body: JSON.stringify({
+        number: phone.replace(/\D/g, ""),
+      }),
+    });
+
+    const data = await response.json();
+    console.log("Profile picture response:", JSON.stringify(data, null, 2));
+    
+    // Handle different response formats
+    if (data.profilePictureUrl) {
+      return data.profilePictureUrl;
+    }
+    if (data.picture) {
+      return data.picture;
+    }
+    if (data.url) {
+      return data.url;
+    }
+    
+    return null;
+  } catch (error) {
+    console.error("Error fetching profile picture:", error);
+    return null;
+  }
+}
+
 // Helper to find or create a contact by phone number
 async function findOrCreateContact(
   supabase: any,
   companyId: string,
   phone: string,
-  name?: string
+  name?: string,
+  profilePictureUrl?: string
 ): Promise<any> {
   // Clean phone number
   const cleanPhone = phone.replace(/\D/g, "");
@@ -25,6 +71,21 @@ async function findOrCreateContact(
     .single();
 
   if (existingContact) {
+    // Update name and profile picture if provided
+    const updates: any = {};
+    if (name && name !== existingContact.name && !existingContact.name.startsWith("+")) {
+      updates.name = name;
+    }
+    if (profilePictureUrl && profilePictureUrl !== existingContact.profile_picture_url) {
+      updates.profile_picture_url = profilePictureUrl;
+    }
+    if (Object.keys(updates).length > 0) {
+      await supabase
+        .from("contacts")
+        .update(updates)
+        .eq("id", existingContact.id);
+      return { ...existingContact, ...updates };
+    }
     return existingContact;
   }
 
@@ -36,6 +97,7 @@ async function findOrCreateContact(
       name: name || `+${cleanPhone}`,
       whatsapp: cleanPhone,
       phone: cleanPhone,
+      profile_picture_url: profilePictureUrl,
     })
     .select()
     .single();
@@ -255,11 +317,21 @@ async function findOrCreateTicket(
 
         // Find or create contact
         const pushName = messageData?.pushName || data?.pushName || payload.pushName;
+        
+        // Try to fetch profile picture (async, don't block)
+        let profilePictureUrl: string | null = null;
+        try {
+          profilePictureUrl = await fetchProfilePicture(instanceName, phoneNumber);
+        } catch (e) {
+          console.log("Could not fetch profile picture:", e);
+        }
+        
         const contact = await findOrCreateContact(
           supabase,
           instanceData.company_id,
           phoneNumber,
-          pushName
+          pushName,
+          profilePictureUrl || undefined
         );
 
         if (!contact) {
@@ -300,7 +372,7 @@ async function findOrCreateTicket(
           .insert({
             ticket_id: ticket.id,
             content: messageContent,
-            sender_type: fromMe ? "agent" : "customer",
+            sender_type: fromMe ? "user" : "contact",
             sender_name: fromMe ? "Você" : (pushName || contact.name),
             is_from_me: fromMe,
             whatsapp_message_id: messageId,
