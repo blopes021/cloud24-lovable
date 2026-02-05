@@ -31,6 +31,8 @@ const WhatsAppInstances = () => {
     connectInstance,
     disconnectInstance,
     deleteInstance,
+    stopPolling,
+    isPolling,
   } = useWhatsAppInstances();
 
   const [newInstanceName, setNewInstanceName] = useState("");
@@ -48,9 +50,10 @@ const WhatsAppInstances = () => {
         setShowQrDialog(false);
         setSelectedInstance(null);
         setQrCode(null);
+        stopPolling();
       }
     }
-  }, [instances, selectedInstance, showQrDialog]);
+  }, [instances, selectedInstance, showQrDialog, stopPolling]);
 
   const handleCreateInstance = async () => {
     if (!newInstanceName.trim()) return;
@@ -78,9 +81,20 @@ const WhatsAppInstances = () => {
     setQrCode(null);
 
     const { data } = await connectInstance(instance.id);
-    if (data?.qrCode) {
+    if (data?.status === "connected") {
+      // Already connected
+      setShowQrDialog(false);
+      setSelectedInstance(null);
+    } else if (data?.qrCode) {
       setQrCode(data.qrCode);
     }
+  };
+
+  const handleCloseQrDialog = () => {
+    setShowQrDialog(false);
+    setSelectedInstance(null);
+    setQrCode(null);
+    stopPolling();
   };
 
   const handleDisconnect = async (id: string) => {
@@ -261,7 +275,10 @@ const WhatsAppInstances = () => {
         )}
 
         {/* QR Code Dialog */}
-        <Dialog open={showQrDialog} onOpenChange={setShowQrDialog}>
+        <Dialog open={showQrDialog} onOpenChange={(open) => {
+          if (!open) handleCloseQrDialog();
+          else setShowQrDialog(open);
+        }}>
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
               <DialogTitle>Conectar WhatsApp</DialogTitle>
@@ -290,6 +307,12 @@ const WhatsAppInstances = () => {
                   </div>
                 )}
               </div>
+              {isPolling && (
+                <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
+                  <div className="animate-pulse w-2 h-2 rounded-full bg-primary"></div>
+                  Aguardando conexão...
+                </div>
+              )}
               <p className="text-sm text-muted-foreground text-center">
                 Abra o WhatsApp no seu celular, vá em{" "}
                 <strong>
@@ -301,7 +324,7 @@ const WhatsAppInstances = () => {
               <Button
                 variant="outline"
                 className="flex-1"
-                onClick={() => setShowQrDialog(false)}
+                onClick={handleCloseQrDialog}
               >
                 Fechar
               </Button>
@@ -310,7 +333,7 @@ const WhatsAppInstances = () => {
                 className="flex-1"
                 onClick={() => selectedInstance && handleConnect(selectedInstance)}
               >
-                <RefreshCw className="w-4 h-4" />
+                <RefreshCw className={`w-4 h-4 ${isPolling ? 'animate-spin' : ''}`} />
                 Atualizar QR
               </Button>
             </div>

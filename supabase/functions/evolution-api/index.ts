@@ -91,7 +91,35 @@ serve(async (req) => {
       }
 
       case "connect": {
-        // Get QR code from Evolution API
+        // First check if already connected
+        const statusCheck = await fetch(`${EVOLUTION_API_URL}/instance/connectionState/${instance.instance_name}`, {
+          method: "GET",
+          headers: evolutionHeaders,
+        });
+ 
+        const statusData = await statusCheck.json();
+        console.log("Status check before connect:", JSON.stringify(statusData, null, 2));
+ 
+        if (statusData.instance?.state === "open" || statusData.state === "open") {
+          // Already connected - update database and return
+          const ownerWid = statusData.instance?.owner || statusData.owner;
+          const phoneNumber = ownerWid ? ownerWid.split("@")[0] : null;
+ 
+          await supabase
+            .from("whatsapp_instances")
+            .update({
+              status: "connected",
+              phone_number: phoneNumber,
+              qr_code: null,
+              last_activity: new Date().toISOString(),
+            })
+            .eq("id", instanceId);
+ 
+          result = { status: "connected", phoneNumber };
+          break;
+        }
+ 
+        // Not connected - get QR code from Evolution API
         const response = await fetch(`${EVOLUTION_API_URL}/instance/connect/${instance.instance_name}`, {
           method: "GET",
           headers: evolutionHeaders,
@@ -172,24 +200,59 @@ serve(async (req) => {
       }
 
       case "status": {
-        // Check connection status
-        const response = await fetch(`${EVOLUTION_API_URL}/instance/connectionState/${instance.instance_name}`, {
+        // Check connection status via connectionState endpoint
+        const stateResponse = await fetch(`${EVOLUTION_API_URL}/instance/connectionState/${instance.instance_name}`, {
           method: "GET",
           headers: evolutionHeaders,
         });
 
-        const data = await response.json();
-        console.log("Status result:", data);
+        const stateData = await stateResponse.json();
+        console.log("ConnectionState result:", JSON.stringify(stateData, null, 2));
 
-        const status = data.instance?.state === "open" ? "connected" : "disconnected";
-        
+        const isConnected = stateData.instance?.state === "open" || stateData.state === "open";
+        const status = isConnected ? "connected" : "disconnected";
+        let phoneNumber = instance.phone_number;
+
+        // If connected, try to get more details
+        if (isConnected) {
+          // Try to get owner/phone from connectionState
+          const ownerWid = stateData.instance?.owner || stateData.owner;
+          if (ownerWid) {
+            phoneNumber = ownerWid.split("@")[0];
+          }
+ 
+          // Also fetch instance details for more info
+          try {
+            const detailsResponse = await fetch(`${EVOLUTION_API_URL}/instance/fetchInstances?instanceName=${instance.instance_name}`, {
+              method: "GET",
+              headers: evolutionHeaders,
+            });
+            const detailsData = await detailsResponse.json();
+            console.log("Instance details:", JSON.stringify(detailsData, null, 2));
+ 
+            if (Array.isArray(detailsData) && detailsData.length > 0) {
+              const instanceDetails = detailsData[0].instance || detailsData[0];
+              if (instanceDetails.owner) {
+                phoneNumber = instanceDetails.owner.split("@")[0];
+              }
+            }
+          } catch (e) {
+            console.log("Could not fetch instance details:", e);
+          }
+        }
+ 
         // Update instance status in database
         await supabase
           .from("whatsapp_instances")
-          .update({ status })
+          .update({ 
+            status,
+            phone_number: phoneNumber,
+            qr_code: isConnected ? null : instance.qr_code,
+            last_activity: new Date().toISOString(),
+          })
           .eq("id", instanceId);
-
-        result = { status, data };
+ 
+        result = { status, phoneNumber, data: stateData };
         break;
       }
 

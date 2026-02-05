@@ -21,6 +21,7 @@ export interface WhatsAppInstance {
 export function useWhatsAppInstances() {
   const [instances, setInstances] = useState<WhatsAppInstance[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [pollingInstanceId, setPollingInstanceId] = useState<string | null>(null);
   const { company } = useAuth();
   const { toast } = useToast();
 
@@ -163,7 +164,64 @@ export function useWhatsAppInstances() {
     return { error: null, data: data as WhatsAppInstance };
   };
 
+  // Check status of a specific instance
+  const checkInstanceStatus = useCallback(async (instanceId: string) => {
+    try {
+      const { data, error } = await supabase.functions.invoke("evolution-api", {
+        body: {
+          action: "status",
+          instanceId,
+        },
+      });
+ 
+      if (error) {
+        console.error("Error checking instance status:", error);
+        return null;
+      }
+ 
+      console.log("Instance status check result:", data);
+      return data;
+    } catch (err) {
+      console.error("Error checking instance status:", err);
+      return null;
+    }
+  }, []);
+ 
+  // Polling effect for when QR code dialog is open
+  useEffect(() => {
+    if (!pollingInstanceId) return;
+ 
+    console.log("Starting polling for instance:", pollingInstanceId);
+ 
+    const pollInterval = setInterval(async () => {
+      const result = await checkInstanceStatus(pollingInstanceId);
+      
+      if (result?.status === "connected") {
+        console.log("Instance connected via polling!");
+        toast({
+          title: "WhatsApp conectado!",
+          description: "Sua instância está pronta para uso.",
+        });
+        setPollingInstanceId(null); // Stop polling
+      }
+    }, 3000); // Check every 3 seconds
+ 
+    // Stop polling after 2 minutes
+    const timeout = setTimeout(() => {
+      console.log("Polling timeout reached");
+      setPollingInstanceId(null);
+    }, 120000);
+ 
+    return () => {
+      clearInterval(pollInterval);
+      clearTimeout(timeout);
+    };
+  }, [pollingInstanceId, checkInstanceStatus, toast]);
+ 
   const connectInstance = async (instanceId: string) => {
+    // Start polling when connecting
+    setPollingInstanceId(instanceId);
+ 
     // Call Evolution API to get QR code
     const { data, error } = await supabase.functions.invoke("evolution-api", {
       body: {
@@ -178,14 +236,26 @@ export function useWhatsAppInstances() {
         description: error.message,
         variant: "destructive",
       });
+      setPollingInstanceId(null);
       return { error, data: null };
     }
 
+    // If already connected, stop polling
+    if (data?.status === "connected") {
+      setPollingInstanceId(null);
+      toast({
+        title: "WhatsApp conectado!",
+        description: "Sua instância está pronta para uso.",
+      });
+    }
+ 
     await fetchInstances();
     return { error: null, data };
   };
 
   const disconnectInstance = async (instanceId: string) => {
+    setPollingInstanceId(null); // Stop any polling
+ 
     const { error } = await supabase.functions.invoke("evolution-api", {
       body: {
         action: "disconnect",
@@ -238,5 +308,9 @@ export function useWhatsAppInstances() {
     disconnectInstance,
     deleteInstance,
     refetch: fetchInstances,
+    checkInstanceStatus,
+    startPolling: setPollingInstanceId,
+    stopPolling: () => setPollingInstanceId(null),
+    isPolling: pollingInstanceId !== null,
   };
 }
